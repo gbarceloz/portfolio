@@ -55,6 +55,14 @@ export class Palco {
       c.redimensionar?.(this.l, this.a);
     }
   }
+  // sobe as imagens e compila os desenhos de cada cena durante a carga, um por vez, para nada engasgar na rolagem
+  async aquecer(c) {
+    const respiro = () => new Promise((ok) => setTimeout(ok, 0)), fotos = new Set();
+    c.cena.traverse((o) => { Object.values(o.material?.uniforms || {}).forEach((u) => u.value?.isTexture && fotos.add(u.value)); o.userData.fotos?.forEach((f) => fotos.add(f)); });
+    for (const f of fotos) { if (f.image) this.r.initTexture(f); await respiro(); }
+    const some = []; c.cena.traverse((o) => { if (o.isMesh && !o.visible) { o.visible = true; some.push(o); } });
+    this.r.setRenderTarget(this.alvos[0]); this.r.render(c.cena, c.camera); this.r.setRenderTarget(null); some.forEach((o) => { o.visible = false; }); await respiro();
+  }
   // mede o tempo de quadro e ajusta a nitidez: a prioridade é manter 60 por segundo.
   // Desce quando pesa; volta a subir aos poucos quando sobra, mas não repete um nível que já falhou.
   vigiar(dt) {

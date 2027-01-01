@@ -18,8 +18,8 @@ if os.path.exists(o + "/gabriel.png"):
     from scipy import ndimage as nd
     a = np.asarray(Image.open(o + "/gabriel.png").convert("RGBA")).astype(float)
     escuro = (a[..., :3] @ [.3, .6, .1] < 82) & (a[..., 3] > 120)
-    escuro[: int(a.shape[0] * .385)] = False                       # acima disso é cabelo
+    escuro[: int(a.shape[0] * .407)] = False                       # acima disso é cabelo
     m = nd.binary_opening(nd.binary_closing(escuro, iterations=9), iterations=7)
     r, n = nd.label(m); m = r == 1 + np.argmax(nd.sum(m, r, range(1, n + 1)))
     m = nd.gaussian_filter(nd.binary_fill_holes(m).astype(float), 3.2)
-    Image.fromarray((np.clip((m - .35) / .3, 0, 1) * 255).astype("uint8")).resize((370, 405), Image.LANCZOS).save(d + "/gabriel-roupa.webp", quality=90)
+    Image.fromarray((np.clip((m - .35) / .3, 0, 1) * 255).astype("uint8")).resize((370, 420), Image.LANCZOS).save(d + "/gabriel-roupa.webp", quality=90)

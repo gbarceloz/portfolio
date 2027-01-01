@@ -119,7 +119,7 @@ export class Cachos {
     if (!this.iniciado) { e.cachos_iniciar(this.n); this.iniciado = true; }
     if (!this.painel) return;
     this.painel.scale.set(m * 2, 10, 1);
-    const alt = em_pe ? Math.min(.80, 1.28 * asp * (810 / 740)) : .90, larg = (alt * 10 * 740 / 810) / (m * 2);
+    const alt = em_pe ? Math.min(.83, 1.28 * asp * (840 / 740)) : .93, larg = (alt * 10 * 740 / 840) / (m * 2);
     this.painel.material.uniforms.caixa.value.set(.5 - larg * .47, 0, larg, alt);
     // o nome em duas linhas, na largura da tela
     const px = Math.min(devicePixelRatio || 1, 2), c = this.letreiro, k = c.getContext('2d');

@@ -150,7 +150,8 @@ async function comecar() {
     C.helice.escuta = (k) => fichas.forEach((f, i) => { f.style.setProperty('--dir', i > k ? 1 : -1); f.classList.toggle('on', i === k); });
     marcar(50); let feito = 0; const um = (p) => p.catch((e) => console.warn(e)).then(() => marcar(50 + ++feito * 16));
     await um(C.cachos.carregar()); palco.medir(); requestAnimationFrame(laco); await Promise.all([um(C.helice.carregar()), um(C.cerebro.carregar())]);
-    C.letras.carregar(); // pode chegar depois: está no fim da página
+    for (const c of palco.capitulos) await palco.aquecer(c);
+    C.letras.carregar().then(() => palco.aquecer(C.letras)); // pode chegar depois: está no fim da página
   } catch (e) { console.error(e); palco = null; corpo.classList.add('sem-3d'); fichas.forEach((f, i) => f.classList.toggle('on', i === 0)); requestAnimationFrame(laco); }
   marcar(100);
 }
