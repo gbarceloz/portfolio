@@ -55,13 +55,17 @@ export class Palco {
       c.redimensionar?.(this.l, this.a);
     }
   }
-  // mede o tempo de quadro e ajusta a nitidez: a prioridade é manter 60 por segundo
+  // mede o tempo de quadro e ajusta a nitidez: a prioridade é manter 60 por segundo.
+  // Desce quando pesa; volta a subir aos poucos quando sobra, mas não repete um nível que já falhou.
   vigiar(dt) {
-    if (document.hidden || dt > .2) return;
-    this.media = this.media * .94 + dt * 1000 * .06;
-    if (++this.contagem < 50) return;
-    if (this.media > 18.4 && this.nitidez > .7) { this.nitidez = Math.max(.7, this.nitidez * .84); this.contagem = 0; this.boa = 0; this.teto = Math.max(.7, this.nitidez * 1.1); this.medir(); }
-    else this.contagem = 0;
+    const ms = dt * 1000;
+    if (document.hidden || ms > 120) { this.contagem = 0; return; } // aba escondida ou engasgo de carga não contam
+    this.media = this.media * .95 + ms * .05;
+    if (++this.contagem < 70) return;
+    if (this.media > 18.6 && this.nitidez > .7) { this.falhou = this.nitidez; this.nitidez = Math.max(.7, this.nitidez * .85); this.contagem = 0; this.boa = 0; this.medir(); }
+    else if (this.media < 17.4 && this.nitidez < this.teto) {
+      if (++this.boa > 900) { const sobe = Math.min(this.teto, this.nitidez * 1.12); this.boa = 0; if (!this.falhou || sobe < this.falhou * .97) { this.nitidez = sobe; this.contagem = 0; this.medir(); } }
+    } else this.boa = 0;
   }
   desenhar(y, vel, dt, t) {
     const vis = [];

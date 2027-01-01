@@ -14,8 +14,8 @@ export class Cachos {
     this.montarFios(); this.passo = relogioFixo((dt) => this.umPasso(dt));
   }
   async carregar() {
-    const [retrato] = await Promise.all([textura('/imagens/gabriel.webp'), document.fonts.load('900 100px "Mona Sans Variable"')]);
-    this.retrato = retrato; this.montarRetrato();
+    const [retrato, roupa] = await Promise.all([textura('/imagens/gabriel.webp'), textura('/imagens/gabriel-roupa.webp'), document.fonts.load('900 100px "Mona Sans Variable"')]);
+    this.retrato = retrato; this.roupa = roupa; this.montarRetrato();
   }
   montarFios() {
     const N = this.n, e = nucleo();
@@ -78,17 +78,17 @@ export class Cachos {
     this.texto.generateMipmaps = false; this.texto.minFilter = THREE.LinearFilter;
     this.painel = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
       transparent: true, depthWrite: false,
-      uniforms: { foto: { value: this.retrato }, texto: { value: this.texto }, caixa: { value: new THREE.Vector4() }, erva: { value: v3(CORES.erva) }, tinta: { value: v3(CORES.tinta) }, entra: { value: 0 }, desce: { value: 0 }, move: { value: new THREE.Vector2() } },
+      uniforms: { foto: { value: this.retrato }, roupa: { value: this.roupa }, texto: { value: this.texto }, caixa: { value: new THREE.Vector4() }, erva: { value: v3(CORES.erva) }, tinta: { value: v3(CORES.tinta) }, entra: { value: 0 }, desce: { value: 0 }, move: { value: new THREE.Vector2() } },
       vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
       // o nome troca de cor sozinho: escuro sobre o fundo claro, claro sobre a roupa escura
-      fragmentShader: `varying vec2 u; uniform sampler2D foto, texto; uniform vec4 caixa; uniform vec3 erva, tinta; uniform float entra, desce; uniform vec2 move;
+      fragmentShader: `varying vec2 u; uniform sampler2D foto, roupa, texto; uniform vec4 caixa; uniform vec3 erva, tinta; uniform float entra, desce; uniform vec2 move;
         void main(){
           vec2 q = (u-caixa.xy-move-vec2(0.,(1.-entra)*-.35))/caixa.zw;
           vec4 f = vec4(0.);
           float esc = 0.;
           if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){
             f = texture2D(foto,q);
-            vec3 l = textureLod(foto,q,4.).rgb; esc = smoothstep(.40,.26,dot(l,vec3(.3,.6,.1)))*smoothstep(.3,.8,f.a);
+            esc = smoothstep(.3,.7,texture2D(roupa,q).r);
           }
           vec2 w = u;
           float atraso = clamp(entra*1.9-w.x*.55-(1.-w.y)*.3,0.,1.); atraso = 1.-pow(1.-atraso,4.);
