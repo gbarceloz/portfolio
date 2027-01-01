@@ -3,17 +3,18 @@ import './gl.js';
 import Lenis from 'lenis';
 import { carregarNucleo } from './nucleo.js';
 import { Palco } from './palco.js';
-import { Cachos } from './cenas/cachos.js';
+import { Abertura } from './cenas/abertura.js';
 import { Fita } from './cenas/fita.js';
 import { Liso } from './cenas/liso.js';
 import { Helice } from './cenas/helice.js';
 import { Cerebro } from './cenas/cerebro.js';
 import { Multidao } from './cenas/multidao.js';
 import { Letras } from './cenas/letras.js';
+import { adiantar } from './cenas/carrossel.js';
 import { Filme } from './filme.js';
 import { Certificados } from './certificados.js';
 import { TRABALHOS } from './trabalhos.js';
-import { abrir, estaAberta, fechar, prepararFolha } from './folha.js';
+import { abrir, escondida, estaAberta, fechar, prepararFolha } from './folha.js';
 import { contar, elastico, ima, observar } from './texto.js';
 import { som } from './som.js';
 import { $, $$, CORES, atualizarCursor, calmo, chegar, cursor, entre, faixa, suave, toque } from './util.js';
@@ -21,10 +22,10 @@ import { $, $$, CORES, atualizarCursor, calmo, chegar, cursor, entre, faixa, sua
 const corpo = document.body, entrada = $('.entrada'), raiz = document.documentElement;
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 const destinoInicial = location.pathname.match(/^\/trabalho\/([\w-]+)/)?.[1], ancora = location.hash;
-let palco = null, C = {}, pausado = false;
+let palco = null, C = {};
 
 /* fichas dos trabalhos */
-$('.fichas').innerHTML = TRABALHOS.map((t) => `<li style="--cor:${t.cor};--fd:${t.fundo}"><h3 style="--n:0">${t.nome}</h3><p style="--n:1">${t.linha}</p><div class="idas" style="--n:2"><a class="bot" href="/trabalho/${t.id}" data-abre="${t.id}">Ver o projeto</a><a class="link" href="${t.url}" target="_blank" rel="noopener">Abrir o site</a></div></li>`).join('');
+$('.fichas').innerHTML = TRABALHOS.map((t) => `<li style="--cor:${t.cor};--fd:${t.fundo}"><h3 style="--n:0">${t.nome}</h3>${t.semLinha ? '' : `<p style="--n:1">${t.linha}</p>`}<div class="idas" style="--n:2"><a class="bot" href="/trabalho/${t.id}" data-abre="${t.id}">Ver o projeto</a><a class="link" href="${t.url}" target="_blank" rel="noopener">Abrir o site</a></div></li>`).join('');
 
 /* conversa da Fina: perguntas, respostas e fontes do teste de 25/12/2026 */
 const PERGUNTAS = [
@@ -65,7 +66,7 @@ document.addEventListener('click', (e) => {
   const h = a.getAttribute('href') || ''; const m = h.match(/^\/?#([\w-]+)$/); if (!m) return; e.preventDefault(); if (!menu.hidden) alternarMenu(false); irPara($('#' + m[1])); history.replaceState({}, '', '/#' + m[1]);
 });
 addEventListener('popstate', () => { const id = location.pathname.match(/^\/trabalho\/([\w-]+)/)?.[1]; if (id) abrir(id, null, false); else fechar(false); });
-prepararFolha({ abriu: () => lenis?.stop(), coberto: (c) => { pausado = c; }, fechou: (id) => { lenis?.start(); const i = TRABALHOS.findIndex((t) => t.id === id), s = $('#trabalhos'); if (i >= 0) { const y = s.offsetTop + (i + .3) / (TRABALHOS.length - .4) * (s.offsetHeight - innerHeight); if (Math.abs(scrollY - y) > innerHeight * .5) { scrollTo(0, y); lenis?.scrollTo(y, { immediate: true, force: true }); } } } });
+prepararFolha({ palco: () => palco, miniaturas: (i) => Object.fromEntries(TRABALHOS[i].telas.map((f, k) => [f, C.helice?.cartoes[i].userData.fotos[k]])), abriu: () => lenis?.stop(), fechou: (id) => { lenis?.start(); const i = TRABALHOS.findIndex((t) => t.id === id), s = $('#trabalhos'); if (i >= 0) { const y = s.offsetTop + (i + .3) / (TRABALHOS.length - .4) * (s.offsetHeight - innerHeight); if (Math.abs(scrollY - y) > innerHeight * .5) { scrollTo(0, y); lenis?.scrollTo(y, { immediate: true, force: true }); } } } });
 
 /* cor do topo conforme o capítulo que está embaixo dele */
 const caps = $$('.cap'); let tomAtual = '';
@@ -113,9 +114,9 @@ function presos(dt, vel) {
 /* laço único, no ritmo da tela */
 let antes = performance.now(), yAntes = scrollY, vel = 0, dx = innerWidth / 2, dy = innerHeight / 2; const medidas = { quadros: 0, soma: 0, pior: 0 }; window.portfolio = { medidas, C, irPara: (id) => irPara($('#' + id), true), get palco() { return palco; } };
 function laco(agora) {
-  requestAnimationFrame(laco); const cru = (agora - antes) / 1000, dt = Math.min(cru, .05); antes = agora; if (pausado) return;
+  requestAnimationFrame(laco); const cru = (agora - antes) / 1000, dt = Math.min(cru, .05); antes = agora; if (escondida()) return;
   lenis?.raf(agora); atualizarCursor(dt); const y = scrollY; vel = chegar(vel, (y - yAntes) / Math.max(cru, .001), 12, dt); yAntes = y;
-  tons(); presos(dt, vel); palco?.desenhar(y, vel, dt, agora / 1000); palco?.vigiar(cru); elasticos.forEach((f) => !menu.hidden && f(dt));
+  if (!(palco?.abre >= 1)) { tons(); presos(dt, vel); } palco?.desenhar(y, vel, dt, agora / 1000); palco?.vigiar(cru); elasticos.forEach((f) => !menu.hidden && f(dt));
   const on = !toque && C.helice?.sobre >= 0 && menu.hidden && !estaAberta(); dica.classList.toggle('on', on); corpo.style.cursor = on ? 'pointer' : ''; dx = chegar(dx, cursor.px, 14, dt); dy = chegar(dy, cursor.py, 14, dt); dica.style.transform = `translate3d(${dx}px,${dy}px,0)`;
   medidas.quadros++; medidas.soma += cru; if (medidas.quadros > 5) medidas.pior = Math.max(medidas.pior, cru);
 }
@@ -132,15 +133,15 @@ const marcar = (x) => { alvoConta = Math.max(alvoConta, x); };
 function contador() { mostrado += (alvoConta - mostrado) * .16; const n = alvoConta >= 100 && mostrado > 99 ? 100 : Math.floor(mostrado); conta.textContent = n; entrada.style.gap = `${.06 + n * .0045}em`; if (n < 100) requestAnimationFrame(contador); else abrirPagina(); }
 let aberto = false;
 function abrirPagina() {
-  if (aberto) return; aberto = true; corpo.classList.remove('carregando'); entrada.classList.add('abre'); corpo.classList.add('pronta'); palco?.medir(); lenis?.start(); C.cachos?.entrar(); observar();
+  if (aberto) return; aberto = true; corpo.classList.remove('carregando'); entrada.classList.add('abre'); corpo.classList.add('pronta'); palco?.medir(); lenis?.start(); C.abertura?.entrar(); observar();
   if (ancora.length > 1 && !destinoInicial) irPara(document.getElementById(ancora.slice(1)), true); if (destinoInicial) { irPara($('#trabalhos'), true); if (!abrir(destinoInicial, null, false)) history.replaceState({}, '', '/'); }
-  setTimeout(() => entrada.remove(), 2200);
+  setTimeout(() => entrada.remove(), 2200); if (palco) setTimeout(() => adiantar(TRABALHOS), 2500);
 }
 async function comecar() {
   requestAnimationFrame(contador); marcar(12);
   try {
     await Promise.all([carregarNucleo(), document.fonts.load('900 40px "Mona Sans Variable"')]); marcar(35); palco = new Palco($('#tela'));
-    C.cachos = palco.juntar(new Cachos($('#inicio')));
+    C.abertura = palco.juntar(new Abertura($('#inicio')));
     C.fita = palco.juntar(new Fita(els.sobre, (fino) => fino
       ? [[1.15, .03], [.75, .07, -.2], [.5, .30, -.3], [-.05, .38, -.2], [.25, .50, -.3], [1.02, .57, -.2], [1.16, .74, -.2], [.92, .935, -.2], [.4, .95, -.2], [-.2, .985]]
       : [[1.10, .02], [.95, .09, -.1], [.92, .24, -.2], [.94, .36, -.3], [.62, .455, -.3], [.20, .43, -.2], [.06, .56, -.2], [.10, .76, -.3], [.24, .90, -.3], [.52, .945, -.2], [.84, .925, -.1], [1.12, .985]]));
@@ -149,7 +150,7 @@ async function comecar() {
     C.cerebro.nitidez = C.multidao.nitidez = () => palco.nitidez; C.letras.sobraEmbaixo = () => $('#contato footer').offsetHeight;
     C.helice.escuta = (k) => fichas.forEach((f, i) => { f.style.setProperty('--dir', i > k ? 1 : -1); f.classList.toggle('on', i === k); });
     marcar(50); let feito = 0; const um = (p) => p.catch((e) => console.warn(e)).then(() => marcar(50 + ++feito * 16));
-    await um(C.cachos.carregar()); palco.medir(); requestAnimationFrame(laco); await Promise.all([um(C.helice.carregar()), um(C.cerebro.carregar())]);
+    await um(C.abertura.carregar()); palco.medir(); requestAnimationFrame(laco); await Promise.all([um(C.helice.carregar()), um(C.cerebro.carregar())]);
     for (const c of palco.capitulos) await palco.aquecer(c);
     C.letras.carregar().then(() => palco.aquecer(C.letras)); // pode chegar depois: está no fim da página
   } catch (e) { console.error(e); palco = null; corpo.classList.add('sem-3d'); fichas.forEach((f, i) => f.classList.toggle('on', i === 0)); requestAnimationFrame(laco); }

@@ -76,7 +76,7 @@ EXPORTA(sinais_perto) int sinais_perto(float cx, float cy, float aspecto, float 
   for (int i = 0; i < nn; i++) {
     float x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
     float w = m[3] * x + m[7] * y + m[11] * z + m[15];
-    if (w < 0.6f) continue;
+    if (w < 0.08f) continue;
     float sx = ((m[0] * x + m[4] * y + m[8] * z + m[12]) / w - cx) * aspecto, sy = (m[1] * x + m[5] * y + m[9] * z + m[13]) / w - cy;
     float d = (sx * sx + sy * sy) * (1 + w * 0.04f);
     if (d < nota) { nota = d; melhor = i; }

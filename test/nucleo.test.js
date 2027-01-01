@@ -7,15 +7,6 @@ const arq = (p) => readFileSync(new URL(p, import.meta.url));
 const novo = async () => (await WebAssembly.instantiate(arq('../public/nucleo/nucleo.wasm'), {})).instance.exports;
 const f32 = (e, p, n) => new Float32Array(e.memory.buffer, p, n), u16 = (e, p, n) => new Uint16Array(e.memory.buffer, p, n);
 
-test('cachos: pendurados, sem explodir, e voltam ao lugar depois do pente', async () => {
-  const e = await novo(), n = 60, r = f32(e, e.cachos_raizes(), n * 4); for (let i = 0; i < n; i++) r.set([i * .3 - 9, 5.9, 0, 4], i * 4);
-  e.cachos_iniciar(n); const passo = (k, x = 99, v = 0) => { for (let i = 0; i < k; i++) e.cachos_passo(1 / 120, x, 3, v, 0, 1.7, 0, 1); }; passo(1200);
-  const ponta = () => { const p = f32(e, e.cachos_nos(), n * 56); return Array.from({ length: n }, (_, i) => [p[i * 56 + 52], p[i * 56 + 53]]); }, antes = ponta();
-  assert.ok(antes.every(([x, y], i) => Number.isFinite(x) && Math.abs(x - (i * .3 - 9)) < .2 && y < 3 && y > -3));
-  passo(60, 0, 20); assert.ok(ponta().some(([x], i) => Math.abs(x - antes[i][0]) > .3), 'o pente não mexeu'); passo(3000);
-  assert.ok(ponta().every(([x], i) => Math.abs(x - antes[i][0]) < .25), 'não voltou');
-});
-
 test('multidão: 200 chegam ao desenho e sobra um', async () => {
   const e = await novo(), fim = f32(e, e.multidao_fim(), 600); for (let i = 0; i < 200; i++) fim.set([i * .1, 5, 0], i * 3);
   e.multidao_iniciar(35000); for (let i = 0; i < 900; i++) e.multidao_passo(1 / 120, 1, 1, 0, 999, 999, 0); const p = f32(e, e.multidao_pontos(), 140000);
@@ -25,10 +16,32 @@ test('multidão: 200 chegam ao desenho e sobra um', async () => {
 test('sinais: alcança as mesmas notas que uma busca em largura no grafo da Fina', async () => {
   const e = await novo(), b = arq('../public/modelos/fina.bin'), n = b.readUInt32LE(0), m = b.readUInt32LE(4); assert.deepEqual([n, m], [1160, 29327]);
   const pos = f32(e, e.sinais_pos(), n * 3), l = u16(e, e.sinais_pontas(), m * 2); for (let i = 0; i < n * 3; i++) pos[i] = b.readInt16LE(8 + i * 2) / 1e4; const viz = Array.from({ length: n }, () => []);
-  for (let i = 0; i < m * 2; i++) l[i] = b.readUInt16LE(8 + n * 8 + i * 2); for (let i = 0; i < m; i++) { viz[l[i * 2]].push(l[i * 2 + 1]); viz[l[i * 2 + 1]].push(l[i * 2]); }
+  for (let i = 0; i < m * 2; i++) l[i] = b.readUInt16LE(8 + n * 8 + Math.ceil(n * 3 / 4) * 4 + i * 2); for (let i = 0; i < m; i++) { viz[l[i * 2]].push(l[i * 2 + 1]); viz[l[i * 2 + 1]].push(l[i * 2]); }
   e.sinais_ligar(n, m); e.sinais_limpar(); e.sinais_acender(0, 0); const q = e.sinais_correr(1, 1e5), c = f32(e, e.sinais_chega(), n), veio = u16(e, e.sinais_veio(), n);
   const visto = new Set([0]), fila = [0]; while (fila.length) for (const v of viz[fila.pop()]) if (!visto.has(v)) { visto.add(v); fila.push(v); } assert.equal(q, visto.size); assert.equal(q, n);
   for (let i = 1; i < n; i++) { assert.ok(viz[i].includes(veio[i])); assert.ok(c[i] > c[veio[i]]); }
+});
+
+// prepara o grafo da Fina com todas as ligações traçadas como fibras
+async function rede() {
+  const e = await novo(), b = arq('../public/modelos/fina.bin'), n = b.readUInt32LE(0), m = b.readUInt32LE(4), pos = f32(e, e.sinais_pos(), n * 3), nor = f32(e, e.fibras_normais(), n * 3), l = u16(e, e.sinais_pontas(), m * 2), de = 8 + n * 8 + Math.ceil(n * 3 / 4) * 4;
+  for (let i = 0; i < n * 3; i++) { pos[i] = b.readInt16LE(8 + i * 2) / 1e4; nor[i] = b.readInt8(8 + n * 8 + i) / 127; } for (let i = 0; i < m * 2; i++) l[i] = b.readUInt16LE(de + i * 2);
+  new Uint8Array(e.memory.buffer, e.fibras_areas(), n).set(JSON.parse(arq('../public/modelos/fina.json')).areas); const q = u16(e, e.fibras_quais(), m); for (let i = 0; i < m; i++) q[i] = i; e.fibras_tracar(n, m); return { e, n, m, pos, l, fio: f32(e, e.fibras_fio(), m * 64) };
+}
+test('fibras: cada uma liga as duas notas certas e fica dentro do cérebro', async () => {
+  const { m, pos, l, fio } = await rede(); let troca = 0, peloMeio = 0;
+  for (let f = 0; f < m; f++) {
+    const a = l[f * 2] * 3, b = l[f * 2 + 1] * 3, i = f * 64, u = i + 60; for (let k = 0; k < 3; k++) { assert.ok(Math.abs(fio[i + k] - pos[a + k]) < 1e-4); assert.ok(Math.abs(fio[u + k] - pos[b + k]) < 1e-4); }
+    let reta = Math.hypot(pos[a] - pos[b], pos[a + 1] - pos[b + 1], pos[a + 2] - pos[b + 2]); assert.ok(fio[u + 3] >= reta - 1e-3, 'mais curta que a reta');
+    for (let k = 0; k < 16; k++) { const [x, y, z] = fio.subarray(i + k * 4, i + k * 4 + 3); assert.ok(Math.abs(x) < 1.2 && y > -1.3 && y < 1.05 && Math.abs(z) < 1.65, `fora: ${x} ${y} ${z}`); }
+    if (pos[a] * pos[b] < 0 && pos[a + 1] > -.4 && pos[b + 1] > -.4) { troca++; for (let k = 0; k < 15; k++) if (fio[i + k * 4] * fio[i + k * 4 + 4] <= 0) { const y = fio[i + k * 4 + 1]; if (y > -.1 && y < .5) peloMeio++; break; } }
+  }
+  assert.ok(troca > 1000 && peloMeio / troca > .97, `corpo caloso: ${peloMeio}/${troca}`);
+});
+test('impulsos: a rede fica viva sem disparar tudo ao mesmo tempo, e um estímulo provoca disparo', async () => {
+  const { e, n, m } = await rede(); e.impulsos_ligar(n, m); let menor = 1e9, maior = 0; for (let i = 0; i < 3600; i++) { const v = e.impulsos_passo(1 / 120, .5, 7); if (i > 600) { menor = Math.min(menor, v); maior = Math.max(maior, v); } }
+  console.log('impulsos correndo:', menor, 'a', maior); assert.ok(menor > 5 && maior < 2400);
+  const b = f32(e, e.impulsos_brilho(), n); e.impulsos_estimular(7, 3); for (let i = 0; i < 160; i++) { e.impulsos_passo(1 / 120, 0, 7); if (b[7] > .9) break; } assert.ok(b[7] > .9); const s = f32(e, e.impulsos_saida(), 40); assert.ok([...s].every(Number.isFinite));
 });
 
 for (const [nome, meia] of [['larga', 8.89], ['média', 6.67], ['estreita', 2.31]]) test(`letras: em tela ${nome}, a frase para de pé e na ordem`, async () => {

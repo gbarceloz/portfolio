@@ -3,6 +3,8 @@ import os, sys
 from PIL import Image
 o, d = sys.argv[1], os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + "/public/imagens"
 def g(nome, saida, corte=None, largura=1400, q=82):
+    if "/" in saida: largura, q = (1920, 80) if saida.startswith("grande/") else (900, 78)  # telas do carrossel: deitadas e em pé
+    os.makedirs(os.path.dirname(f"{d}/{saida}"), exist_ok=True)
     im = Image.open(f"{o}/{nome}")
     im = im.convert("RGBA" if im.mode == "RGBA" else "RGB")
     if corte: im = im.crop(corte)
