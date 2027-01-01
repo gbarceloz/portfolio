@@ -78,7 +78,7 @@ const mostra = (el, v, dy = 40) => { const q = v > .01; if (el._v === v) return;
 const janela = (p, a, b, m = .05) => suave(p, a, a + m) * (1 - suave(p, b - m, b));
 const filme = new Filme(filmeEl), cert = new Certificados($('#certificados'));
 const prog = (el) => { const r = el.getBoundingClientRect(); return { p: entre(-r.top / Math.max(1, r.height - innerHeight)), dentro: r.top < innerHeight && r.bottom > 0, r }; };
-const LEG = ['pessoas se inscreveram no Geração Caldeira 2026. Cada ponto é uma delas.', 'foram selecionadas para a fase presencial. Menos de 1%.', 'Uma delas era eu.']; let faseLeg = 0, fina1 = false;
+const LEG = ['pessoas se inscreveram no Geração Caldeira 2026. Cada pontinho é uma.', 'passaram pra fase presencial. Não dá nem 1%.', 'Esse aqui sou eu.']; let faseLeg = 0, fina1 = false;
 function legenda(f) { if (f === faseLeg) return; faseLeg = f; leg.classList.add('troca'); setTimeout(() => { leg.textContent = LEG[f]; leg.classList.remove('troca'); }, calmo ? 0 : 260); }
 const els = Object.fromEntries(['oficio', 'fina', 'trajetoria', 'formatura', 'certificados', 'sobre', 'trabalhos'].map((i) => [i, $('#' + i)]));
 
@@ -141,6 +141,8 @@ async function comecar() {
   requestAnimationFrame(contador); marcar(12);
   try {
     await Promise.all([carregarNucleo(), document.fonts.load('900 40px "Mona Sans Variable"')]); marcar(35); palco = new Palco($('#tela'));
+    // se o aparelho derrubar o 3D e não devolver, a página segue com cores chapadas e fotos
+    let queda; $('#tela').addEventListener('webglcontextlost', () => { queda = setTimeout(() => { corpo.classList.add('sem-3d'); tons(); }, 2500); }); $('#tela').addEventListener('webglcontextrestored', () => { clearTimeout(queda); corpo.classList.remove('sem-3d'); });
     C.abertura = palco.juntar(new Abertura($('#inicio')));
     C.fita = palco.juntar(new Fita(els.sobre, (fino) => fino
       ? [[1.15, .03], [.75, .07, -.2], [.5, .30, -.3], [-.05, .38, -.2], [.25, .50, -.3], [1.02, .57, -.2], [1.16, .74, -.2], [.92, .935, -.2], [.4, .95, -.2], [-.2, .985]]
