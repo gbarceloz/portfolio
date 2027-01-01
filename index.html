@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gabriel Barcelos, desenvolvedor de software</title>
+<meta name="description" content="Portfólio de Gabriel Barcelos: back-end em Java, inteligência artificial e sites em 3D. Invest Fácil, Fina, Órbita, Rio Voador e Portal do Patrocinador.">
+<meta name="theme-color" content="#bcd84a">
+<meta property="og:title" content="Gabriel Barcelos, desenvolvedor de software">
+<meta property="og:description" content="Back-end em Java, inteligência artificial e sites em 3D.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="/imagens/capa.jpg">
+<link rel="icon" href="/icone.svg" type="image/svg+xml">
+</head>
+<body class="carregando">
+<a class="pular" href="#trabalhos">Ir para os trabalhos</a>
+<div class="entrada" aria-hidden="true"><span class="ch ch-a">{</span><span class="conta">0</span><span class="ch ch-f">}</span></div>
+<canvas id="tela" aria-hidden="true"></canvas>
+
+<header class="topo">
+  <a class="marca" href="/#inicio" aria-label="Gabriel Barcelos, início"><i>{</i><b>Gabriel</b><i>}</i></a>
+  <nav class="acoes" aria-label="Principal">
+    <button class="som" type="button" aria-pressed="false"><svg viewBox="0 0 28 16" width="28" height="16" aria-hidden="true"><path d="M1 8 Q4 8 7 8 T14 8 T21 8 T27 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span class="so">Ligar o som</span></button>
+    <a class="bot bot-topo" href="/#contato">Falar comigo</a>
+    <button class="bot bot-menu" type="button" aria-expanded="false" aria-controls="menu"><span>Menu</span></button>
+  </nav>
+</header>
+<div class="menu" id="menu" hidden>
+  <nav aria-label="Seções">
+    <a href="/#inicio">Início</a><a href="/#sobre">Sobre</a><a href="/#trabalhos">Trabalhos</a><a href="/#fina">Fina</a><a href="/#trajetoria">Trajetória</a><a href="/#certificados">Certificados</a><a href="/#contato">Contato</a>
+  </nav>
+  <div class="menu-pe"><a href="mailto:gabrielbarceloz256@gmail.com">gabrielbarceloz256@gmail.com</a><span><a href="https://github.com/gbarceloz">GitHub</a><a href="https://www.linkedin.com/in/gabriel-barcelos-420aba275/">LinkedIn</a></span></div>
+</div>
+<svg class="mola" viewBox="0 0 24 200" aria-hidden="true"><path fill="none" stroke-linecap="round" stroke-width="3"/></svg>
+<div class="dica" aria-hidden="true">Abrir</div>
+
+<main id="pagina">
+  <section id="inicio" class="cap inicio" data-tom="escuro">
+    <div class="fixo">
+      <h1 class="so">Gabriel Barcelos</h1>
+      <img class="sem3d" src="/imagens/gabriel.webp" alt="Gabriel sorrindo, de camiseta preta, com uma pelúcia rosa no ombro" width="740" height="810">
+      <p class="papel">Desenvolvedor de software. Java no back-end, inteligência artificial e 3D na web.</p>
+      <p class="convite"><span class="mouse">Passe o cursor nos cachos</span><span class="dedo">Passe o dedo nos cachos</span></p>
+    </div>
+  </section>
+
+  <section id="sobre" class="cap sobre" data-tom="escuro">
+    <h2 class="grande" data-sobe>Mudei de carreira para programar. Pego uma ideia, construo, quebro e só paro quando entendo por quê.</h2>
+    <div class="sobre-par">
+      <figure class="foto-viva" data-surge><img src="/imagens/rindo.webp" alt="Gabriel rindo na frente do computador, de óculos e crachá do Geração Caldeira" width="852" height="905" loading="lazy"></figure>
+      <div class="sobre-texto">
+        <p data-surge>Sou o Gabriel. Meu foco é back-end em Java: como a API recebe um pedido, onde o dado mora e o que mantém tudo de pé.</p>
+        <p data-surge>Mas eu gosto do produto inteiro. Fundei a Invest Fácil, criei a inteligência artificial que conversa com os alunos e faço sites em 3D com física em C++.</p>
+        <p data-surge><a class="link" href="#trabalhos">Ver os trabalhos</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="oficio" class="cap oficio" data-tom="escuro">
+    <div class="fixo">
+      <canvas id="filme" width="1280" height="860" role="img" aria-label="Animação: uma linha vira cacho e o cacho vira um par de chaves"></canvas>
+      <div class="passos">
+        <article><h2>Back-end em Java</h2><p>APIs com Spring Boot, login seguro, banco versionado e testes antes de publicar.</p><ul><li>Java 21</li><li>Spring Boot</li><li>Spring Security</li><li>PostgreSQL</li><li>Flyway</li><li>JUnit</li><li>Docker</li></ul></article>
+        <article><h2>Inteligência artificial</h2><p>Modelos que consultam uma fonte antes de responder, com a qualidade da busca medida em número.</p><ul><li>RAG</li><li>Grafo de conhecimento</li><li>pgvector</li><li>Embeddings</li><li>Machine learning</li><li>Python</li></ul></article>
+        <article><h2>Interface e 3D</h2><p>Telas que as pessoas entendem e cenas que rodam a 60 quadros por segundo.</p><ul><li>Angular</li><li>Next.js</li><li>React Native</li><li>Three.js</li><li>C++ e WebAssembly</li><li>Blender</li></ul></article>
+      </div>
+      <p class="entre-chaves">Agora, funcionando.</p>
+    </div>
+  </section>
+
+  <section id="trabalhos" class="cap trabalhos" data-tom="claro">
+    <div class="fixo">
+      <h2 class="so">Trabalhos</h2>
+      <ol class="fichas"></ol>
+      <button class="abre-cartao so" type="button" tabindex="-1">Abrir trabalho</button>
+    </div>
+  </section>
+
+  <section id="fina" class="cap fina" data-tom="claro">
+    <div class="fixo">
+      <div class="rotulos" aria-hidden="true"></div>
+      <div class="falas">
+        <article><h2>Este é o cérebro da Fina</h2><p>A inteligência artificial que criei para a Invest Fácil. Cada ponto é uma nota que ela pode consultar, e cada linha é uma ligação de verdade entre duas notas.</p></article>
+        <article><h2><span data-conta="1160">1.160</span> notas, <span data-conta="29327">29.327</span> ligações</h2><p>Renda fixa, cripto, economia, comportamento, estatística e até computação quântica. <span class="mouse">Passe o cursor</span><span class="dedo">Toque</span> em um ponto para ler o nome.</p></article>
+        <article><h2>Primeiro ela procura, depois fala</h2><p>A pergunta acende as notas mais próximas, e o pulso corre pelas vizinhas. Só o que passa no filtro vira resposta.</p></article>
+      </div>
+      <div class="conversa">
+        <h2>Pergunte e veja o caminho</h2>
+        <p class="nota">Perguntas e fontes de um teste real da Fina, em dezembro de 2026.</p>
+        <div class="perguntas"></div>
+        <div class="resposta" aria-live="polite"></div>
+        <button class="link" type="button" data-abre="fina">Como a Fina funciona</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="trajetoria" class="cap trajetoria" data-tom="claro">
+    <div class="fixo">
+      <div class="contagem"><p class="num" aria-hidden="true">35.000</p><p class="leg">pessoas se inscreveram no Geração Caldeira 2026. Cada ponto é uma delas.</p></div>
+    </div>
+  </section>
+
+  <section id="formatura" class="cap formatura" data-tom="claro">
+    <div class="fixo">
+      <div class="trilho">
+        <div class="bloco bloco-texto"><h2>Quatro meses que mudaram o rumo</h2><p>Trilha de Programação Java do Geração Caldeira, no Instituto Caldeira. De 17 de agosto a 14 de dezembro de 2026.</p></div>
+        <figure class="bloco f1"><img src="/imagens/mural.webp" alt="Turma do Geração Caldeira acenando em frente a um mural" width="900" height="905" loading="lazy"></figure>
+        <figure class="bloco f2"><img src="/imagens/telao.webp" alt="Telão com o nome Gabriel Barcelos e a trilha Programação Java" width="856" height="905" loading="lazy"><figcaption>O dia em que meu nome apareceu no telão</figcaption></figure>
+        <figure class="bloco f3"><img src="/imagens/conversa.webp" alt="Palestra no Instituto Caldeira" width="856" height="905" loading="lazy"></figure>
+        <div class="bloco bloco-num"><p class="num"><span data-conta="220">220</span> horas</p><p>de lógica, arquitetura em camadas, bancos relacionais, testes unitários e revisão de código.</p></div>
+        <figure class="bloco f4"><img src="/imagens/formatura-entrega.webp" alt="Gabriel recebendo o certificado no palco" width="1134" height="756" loading="lazy"><figcaption>Formatura</figcaption></figure>
+        <figure class="bloco f5"><img src="/imagens/plateia.webp" alt="Plateia da formatura vista do fundo do salão" width="890" height="905" loading="lazy"></figure>
+        <figure class="bloco f6"><img src="/imagens/formatura-turma.webp" alt="Turma de Programação Java no palco da formatura" width="1280" height="854" loading="lazy"><figcaption>Turma de Programação Java, 2026</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="certificados" class="cap certificados" data-tom="escuro">
+    <div class="fixo">
+      <h2 class="medio" data-sobe>Certificados</h2>
+      <div class="mesa"></div>
+      <ol class="lista-cert"></ol>
+    </div>
+  </section>
+
+  <section id="contato" class="cap contato" data-tom="escuro">
+    <div class="fixo">
+      <div class="chamada">
+        <h2 class="medio" data-sobe>Tem uma ideia ou uma vaga? Me chama.</h2>
+        <p data-surge><a class="correio" href="mailto:gabrielbarceloz256@gmail.com">gabrielbarceloz256@gmail.com</a></p>
+      </div>
+      <p class="so">Vamo dale!</p>
+      <footer>
+        <ul><li><a href="https://www.linkedin.com/in/gabriel-barcelos-420aba275/">LinkedIn</a></li><li><a href="https://github.com/gbarceloz">GitHub</a></li><li><a href="https://wa.me/5551991801540">WhatsApp</a></li></ul>
+        <button class="link repete" type="button">Derrubar as letras de novo</button>
+        <a class="link" href="#inicio">Voltar ao topo</a>
+      </footer>
+    </div>
+  </section>
+</main>
+<div class="folha" hidden role="dialog" aria-modal="true" aria-labelledby="folha-nome"></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

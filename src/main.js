@@ -1,0 +1,160 @@
+import './estilo.css';
+import './gl.js';
+import Lenis from 'lenis';
+import { carregarNucleo } from './nucleo.js';
+import { Palco } from './palco.js';
+import { Cachos } from './cenas/cachos.js';
+import { Fita } from './cenas/fita.js';
+import { Liso } from './cenas/liso.js';
+import { Helice } from './cenas/helice.js';
+import { Cerebro } from './cenas/cerebro.js';
+import { Multidao } from './cenas/multidao.js';
+import { Letras } from './cenas/letras.js';
+import { Filme } from './filme.js';
+import { Certificados } from './certificados.js';
+import { TRABALHOS } from './trabalhos.js';
+import { abrir, estaAberta, fechar, prepararFolha } from './folha.js';
+import { contar, elastico, ima, observar } from './texto.js';
+import { som } from './som.js';
+import { $, $$, CORES, atualizarCursor, calmo, chegar, cursor, entre, faixa, suave, toque } from './util.js';
+
+const corpo = document.body, entrada = $('.entrada'), raiz = document.documentElement;
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+const destinoInicial = location.pathname.match(/^\/trabalho\/([\w-]+)/)?.[1], ancora = location.hash;
+let palco = null, C = {}, pausado = false;
+
+/* fichas dos trabalhos */
+$('.fichas').innerHTML = TRABALHOS.map((t) => `<li style="--cor:${t.cor};--fd:${t.fundo}"><h3 style="--n:0">${t.nome}</h3><p style="--n:1">${t.linha}</p><div class="idas" style="--n:2"><a class="bot" href="/trabalho/${t.id}" data-abre="${t.id}">Ver o projeto</a><a class="link" href="${t.url}" target="_blank" rel="noopener">Abrir o site</a></div></li>`).join('');
+
+/* conversa da Fina: perguntas, respostas e fontes do teste de 25/12/2026 */
+const PERGUNTAS = [
+  ['Qual é a diferença entre CDI e Selic?', 'Selic é a taxa básica de juros da economia brasileira, definida pelo Copom do Banco Central. A Selic meta orienta as demais taxas.', ['CDI e Selic', 'CDI como Benchmark', 'Taxa CDI']],
+  ['O que é Open Finance e como funciona?', 'Open Finance é o compartilhamento padronizado de dados e serviços financeiros entre instituições, com o consentimento do titular.', ['Open Finance', 'Instituições Participantes do Open Finance', 'Integração do Drex com Open Finance']],
+  ['O que é zoologia quântica?', 'Não encontrei notas aprovadas do meu Segundo Cérebro sobre esse assunto.', []],
+];
+$('.perguntas').innerHTML = PERGUNTAS.map(([p], i) => `<button type="button" aria-pressed="false" data-q="${i}">${p}</button>`).join('');
+function perguntar(i) {
+  const [, r, fontes] = PERGUNTAS[i], el = $('.resposta'); $$('.perguntas button').forEach((b, j) => b.setAttribute('aria-pressed', j === i));
+  el.classList.remove('fala'); el.innerHTML = `<p>${r.split(' ').map((w, k) => `<b style="--i:${k}">${w}</b>`).join(' ')}</p>${fontes.length ? `<ul aria-label="Fontes">${fontes.map((f) => `<li>${f}</li>`).join('')}</ul>` : ''}`;
+  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('fala')));
+  const b = C.cerebro; if (!b?.pronto) return; const ids = fontes.map((f) => b.indice(f)).filter((x) => x >= 0); b.fixo = ids; if (ids.length) b.acender(ids, 1.5); else b.apagar();
+}
+$('.perguntas').addEventListener('click', (e) => { const q = e.target.closest('[data-q]'); if (q) perguntar(+q.dataset.q); });
+
+/* rolagem macia */
+const lenis = calmo ? null : new Lenis({ lerp: .11, wheelMultiplier: 1, touchMultiplier: 1.1, autoRaf: false });
+lenis?.stop();
+const irPara = (el, rapido) => { if (!el) return; const y = el.id === 'inicio' ? 0 : el.getBoundingClientRect().top + scrollY + (el.dataset.pula ? 0 : 2); if (rapido || !lenis) { scrollTo(0, y); lenis?.scrollTo(y, { immediate: true, force: true }); } else lenis.scrollTo(y, { duration: 1.7, easing: (t) => 1 - (1 - t) ** 4, force: true }); };
+
+/* menu */
+const menu = $('#menu'), botMenu = $('.bot-menu'); $$('nav a', menu).forEach((a, i) => a.style.setProperty('--n', i)); let tMenu;
+function alternarMenu(abre) {
+  clearTimeout(tMenu); botMenu.setAttribute('aria-expanded', abre); $('span', botMenu).textContent = abre ? 'Fechar' : 'Menu';
+  if (abre) { menu.hidden = false; menu.getBoundingClientRect(); menu.classList.add('aberto'); lenis?.stop(); $('a', menu).focus({ preventScroll: true }); } else { menu.classList.remove('aberto'); lenis?.start(); tMenu = setTimeout(() => { menu.hidden = true; }, 900); }
+  tons();
+}
+botMenu.onclick = () => alternarMenu(botMenu.getAttribute('aria-expanded') !== 'true');
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { alternarMenu(false); botMenu.focus(); } });
+const elasticos = $$('nav a', menu).map(elastico);
+$$('.bot,.som').forEach((b) => ima(b));
+$('.som').onclick = (e) => { const l = som.trocar(); e.currentTarget.setAttribute('aria-pressed', l); $('.so', e.currentTarget).textContent = l ? 'Desligar o som' : 'Ligar o som'; };
+
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a,button'); if (!a) return;
+  if (a.dataset.abre) { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); const h = C.helice; abrir(a.dataset.abre, h && a.closest('#trabalhos') ? h.retangulo() : null); return; }
+  const h = a.getAttribute('href') || ''; const m = h.match(/^\/?#([\w-]+)$/); if (!m) return; e.preventDefault(); if (!menu.hidden) alternarMenu(false); irPara($('#' + m[1])); history.replaceState({}, '', '/#' + m[1]);
+});
+addEventListener('popstate', () => { const id = location.pathname.match(/^\/trabalho\/([\w-]+)/)?.[1]; if (id) abrir(id, null, false); else fechar(false); });
+prepararFolha({ abriu: () => lenis?.stop(), coberto: (c) => { pausado = c; }, fechou: (id) => { lenis?.start(); const i = TRABALHOS.findIndex((t) => t.id === id), s = $('#trabalhos'); if (i >= 0) { const y = s.offsetTop + (i + .3) / (TRABALHOS.length - .4) * (s.offsetHeight - innerHeight); if (Math.abs(scrollY - y) > innerHeight * .5) { scrollTo(0, y); lenis?.scrollTo(y, { immediate: true, force: true }); } } } });
+
+/* cor do topo conforme o capítulo que está embaixo dele */
+const caps = $$('.cap'); let tomAtual = '';
+function tons() { const menuAberto = menu.classList.contains('aberto'), c = menuAberto ? null : caps.find((x) => { const r = x.getBoundingClientRect(); return r.top <= 46 && r.bottom > 46; }); const t = menuAberto ? 'menu' : c?.dataset.tom || 'escuro'; if (t === tomAtual) return; tomAtual = t; raiz.style.setProperty('--tom', t === 'escuro' ? CORES.tinta : t === 'menu' ? '#fff' : CORES.papel); raiz.style.setProperty('--avesso', t === 'escuro' ? CORES.papel : CORES.tinta); }
+
+/* textos presos à rolagem */
+const passos = $$('.passos article'), filmeEl = $('#filme'), chaves = $('.entre-chaves'), falas = $$('.falas article'), conversa = $('.conversa'), fichas = $$('.fichas li'), trilho = $('.trilho'), num = $('.contagem .num'), leg = $('.contagem .leg'), fotoViva = $('.foto-viva'), dica = $('.dica'), mola = $('.mola path');
+const mostra = (el, v, dy = 40) => { const q = v > .01; if (el._v === v) return; el._v = v; el.style.opacity = v; el.style.visibility = q ? 'visible' : 'hidden'; el.style.transform = `translateY(${(1 - v) * dy}px)`; };
+const janela = (p, a, b, m = .05) => suave(p, a, a + m) * (1 - suave(p, b - m, b));
+const filme = new Filme(filmeEl), cert = new Certificados($('#certificados'));
+const prog = (el) => { const r = el.getBoundingClientRect(); return { p: entre(-r.top / Math.max(1, r.height - innerHeight)), dentro: r.top < innerHeight && r.bottom > 0, r }; };
+const LEG = ['pessoas se inscreveram no Geração Caldeira 2026. Cada ponto é uma delas.', 'foram selecionadas para a fase presencial. Menos de 1%.', 'Uma delas era eu.']; let faseLeg = 0, fina1 = false;
+function legenda(f) { if (f === faseLeg) return; faseLeg = f; leg.classList.add('troca'); setTimeout(() => { leg.textContent = LEG[f]; leg.classList.remove('troca'); }, calmo ? 0 : 260); }
+const els = Object.fromEntries(['oficio', 'fina', 'trajetoria', 'formatura', 'certificados', 'sobre', 'trabalhos'].map((i) => [i, $('#' + i)]));
+
+function presos(dt, vel) {
+  const estreito = innerWidth < 800 || innerWidth / innerHeight < .9;
+  let s = prog(els.oficio);
+  if (s.r.top < innerHeight * 2.5) filme.carregar();
+  if (s.dentro) {
+    const p = s.p; filme.quadro(faixa(p, .02, .86), dt); passos.forEach((a, i) => { const v = janela(p, [-.1, .30, .57][i], [.28, .55, .80][i], .06); mostra(a, v); if (v > 0) $$('li', a).forEach((l, k) => l.style.setProperty('--v', suave(v, k * .07, .5 + k * .07))); });
+    const fim = suave(p, .80, .90), r = filmeEl.offsetWidth; const cx = innerWidth / 2 - (filmeEl.offsetLeft + r / 2); filmeEl.style.transform = `translate3d(${cx * fim}px,0,0) scale(${1 + fim * (estreito ? -.18 : -.06)})`; chaves.style.opacity = suave(p, .88, .95); chaves.style.scale = .8 + .2 * suave(p, .88, .97);
+  }
+  s = prog(els.fina);
+  if (s.dentro) {
+    const p = s.p; mostra(falas[0], janela(p, -.1, .24)); mostra(falas[1], janela(p, .27, .50)); mostra(falas[2], janela(p, .53, .76)); const v = suave(p, .80, .88); mostra(conversa, v, 30);
+    if (p > .28 && !fina1) { fina1 = true; $$('[data-conta]', falas[1]).forEach((x) => contar(x)); }
+    if (v > .5 && !$('.resposta').innerHTML) perguntar(0); if (v < .1 && C.cerebro?.fixo) { C.cerebro.fixo = null; C.cerebro.apagar(); $('.resposta').innerHTML = ''; $$('.perguntas button').forEach((b) => b.setAttribute('aria-pressed', false)); }
+  }
+  s = prog(els.trajetoria);
+  if (s.dentro) {
+    const p = s.p, a = suave(p, .2, .42), b = suave(p, .66, .80); const n = a < 1 ? Math.round(35000 * Math.pow(200 / 35000, a)) : Math.round(200 * Math.pow(1 / 200, b)); num.textContent = n.toLocaleString('pt-BR'); legenda(p < .27 ? 0 : p < .74 ? 1 : 2);
+    const some = suave(p, .86, .93); num.parentElement.style.opacity = 1 - some;
+    // quando os pontos desenham o 200, o número sai da frente
+    const fora = suave(p, .44, .52) * (1 - suave(p, .66, .74)); num.style.transform = `translateY(${-fora * 24}px)`; num.style.opacity = 1 - fora; leg.style.translate = `0 ${-fora * num.offsetHeight}px`;
+  }
+  s = prog(els.formatura);
+  if (s.dentro) { const d = trilho.scrollWidth - innerWidth; trilho.style.transform = `translate3d(${-s.p * d}px,0,0) skewX(${calmo ? 0 : entre(vel * .0012, -5, 5)}deg)`; }
+  s = prog(els.certificados); if (s.r.top < innerHeight && s.r.bottom > -innerHeight * .2) cert.quadro(s.p, dt);
+  const f = fotoViva.getBoundingClientRect(); if (f.top < innerHeight && f.bottom > 0) fotoViva.style.setProperty('--y', entre((f.top + f.height / 2) / innerHeight - .5, -1, 1));
+  // marcador de rolagem: uma mola que estica com a velocidade
+  const total = raiz.scrollHeight - innerHeight, q = scrollY / total, y0 = 8 + q * 130, est = Math.min(30, Math.abs(vel) * .012); let d = ''; for (let i = 0; i <= 40; i++) { const k = i / 40; d += `${i ? 'L' : 'M'}${(12 + Math.sin(k * 25 + q * 60) * (9 - est * .16)).toFixed(1)} ${(y0 + k * (44 + est)).toFixed(1)}`; } mola.setAttribute('d', d);
+}
+
+/* laço único, no ritmo da tela */
+let antes = performance.now(), yAntes = scrollY, vel = 0, dx = innerWidth / 2, dy = innerHeight / 2; const medidas = { quadros: 0, soma: 0, pior: 0 }; window.portfolio = { medidas, C, irPara: (id) => irPara($('#' + id), true), get palco() { return palco; } };
+function laco(agora) {
+  requestAnimationFrame(laco); const cru = (agora - antes) / 1000, dt = Math.min(cru, .05); antes = agora; if (pausado) return;
+  lenis?.raf(agora); atualizarCursor(dt); const y = scrollY; vel = chegar(vel, (y - yAntes) / Math.max(cru, .001), 12, dt); yAntes = y;
+  tons(); presos(dt, vel); palco?.desenhar(y, vel, dt, agora / 1000); palco?.vigiar(cru); elasticos.forEach((f) => !menu.hidden && f(dt));
+  const on = !toque && C.helice?.sobre >= 0 && menu.hidden && !estaAberta(); dica.classList.toggle('on', on); corpo.style.cursor = on ? 'pointer' : ''; dx = chegar(dx, cursor.px, 14, dt); dy = chegar(dy, cursor.py, 14, dt); dica.style.transform = `translate3d(${dx}px,${dy}px,0)`;
+  medidas.quadros++; medidas.soma += cru; if (medidas.quadros > 5) medidas.pior = Math.max(medidas.pior, cru);
+}
+
+/* gestos sobre as cenas */
+$('#trabalhos').addEventListener('click', (e) => { if (e.target.closest('a,button')) return; const h = C.helice; if (h?.sobre >= 0 || (toque && h)) { const r = h.retangulo(); if (e.clientX > r.x && e.clientX < r.x + r.l && e.clientY > r.y && e.clientY < r.y + r.a) abrir(TRABALHOS[h.ativo].id, r); } });
+$('#contato').addEventListener('pointerdown', (e) => { if (e.target.closest('a,button')) return; if (C.letras?.pegar()) { corpo.classList.add('pegando'); e.preventDefault(); } });
+addEventListener('pointerup', () => { C.letras?.soltarMao(); corpo.classList.remove('pegando'); }); addEventListener('pointercancel', () => C.letras?.soltarMao());
+$('.repete').onclick = () => C.letras?.soltar();
+
+/* carga */
+let mostrado = 0, alvoConta = 0; const conta = $('.conta');
+const marcar = (x) => { alvoConta = Math.max(alvoConta, x); };
+function contador() { mostrado += (alvoConta - mostrado) * .16; const n = alvoConta >= 100 && mostrado > 99 ? 100 : Math.floor(mostrado); conta.textContent = n; entrada.style.gap = `${.06 + n * .0045}em`; if (n < 100) requestAnimationFrame(contador); else abrirPagina(); }
+let aberto = false;
+function abrirPagina() {
+  if (aberto) return; aberto = true; corpo.classList.remove('carregando'); entrada.classList.add('abre'); corpo.classList.add('pronta'); palco?.medir(); lenis?.start(); C.cachos?.entrar(); observar();
+  if (ancora.length > 1 && !destinoInicial) irPara(document.getElementById(ancora.slice(1)), true); if (destinoInicial) { irPara($('#trabalhos'), true); if (!abrir(destinoInicial, null, false)) history.replaceState({}, '', '/'); }
+  setTimeout(() => entrada.remove(), 2200);
+}
+async function comecar() {
+  requestAnimationFrame(contador); marcar(12);
+  try {
+    await Promise.all([carregarNucleo(), document.fonts.load('900 40px "Mona Sans Variable"')]); marcar(35); palco = new Palco($('#tela'));
+    C.cachos = palco.juntar(new Cachos($('#inicio')));
+    C.fita = palco.juntar(new Fita(els.sobre, (fino) => fino
+      ? [[1.15, .03], [.75, .07, -.2], [.5, .30, -.3], [-.05, .38, -.2], [.25, .50, -.3], [1.02, .57, -.2], [1.16, .74, -.2], [.92, .935, -.2], [.4, .95, -.2], [-.2, .985]]
+      : [[1.10, .02], [.95, .09, -.1], [.92, .24, -.2], [.94, .36, -.3], [.62, .455, -.3], [.20, .43, -.2], [.06, .56, -.2], [.10, .76, -.3], [.24, .90, -.3], [.52, .945, -.2], [.84, .925, -.1], [1.12, .985]]));
+    C.oficio = palco.juntar(new Liso(els.oficio, CORES.papel)); C.helice = palco.juntar(new Helice(els.trabalhos, TRABALHOS)); C.cerebro = palco.juntar(new Cerebro(els.fina, $('.rotulos'))); C.multidao = palco.juntar(new Multidao(els.trajetoria));
+    C.formatura = palco.juntar(new Liso(els.formatura, CORES.rosa)); C.certificados = palco.juntar(new Liso(els.certificados, CORES.papel)); C.letras = palco.juntar(new Letras($('#contato')));
+    C.cerebro.nitidez = C.multidao.nitidez = () => palco.nitidez; C.letras.sobraEmbaixo = () => $('#contato footer').offsetHeight;
+    C.helice.escuta = (k) => fichas.forEach((f, i) => { f.style.setProperty('--dir', i > k ? 1 : -1); f.classList.toggle('on', i === k); });
+    marcar(50); let feito = 0; const um = (p) => p.catch((e) => console.warn(e)).then(() => marcar(50 + ++feito * 16));
+    await um(C.cachos.carregar()); palco.medir(); requestAnimationFrame(laco); await Promise.all([um(C.helice.carregar()), um(C.cerebro.carregar())]);
+    C.letras.carregar(); // pode chegar depois: está no fim da página
+  } catch (e) { console.error(e); palco = null; corpo.classList.add('sem-3d'); fichas.forEach((f, i) => f.classList.toggle('on', i === 0)); requestAnimationFrame(laco); }
+  marcar(100);
+}
+let tr; addEventListener('resize', () => { clearTimeout(tr); tr = setTimeout(() => palco?.medir(), 120); });
+new ResizeObserver(() => { if (palco && aberto) { clearTimeout(tr); tr = setTimeout(() => palco.medir(), 120); } }).observe($('#pagina'));
+document.addEventListener('visibilitychange', () => { antes = performance.now(); });
+comecar();
