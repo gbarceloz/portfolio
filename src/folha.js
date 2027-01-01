@@ -1,5 +1,5 @@
 // Página de cada trabalho: abre com a passagem do projeto, mostra as telas num carrossel 3D e tem endereço próprio (/trabalho/nome).
-import { TRABALHOS } from './trabalhos.js';
+import { GALERIA, TRABALHOS } from './trabalhos.js';
 import { $, $$, arquivo, calmo, cursor, rgb } from './util.js';
 import { observar, ima } from './texto.js';
 import { Carrossel } from './cenas/carrossel.js';
@@ -9,7 +9,7 @@ const SETA = (d) => `<svg viewBox="0 0 28 20" width="28" height="20" aria-hidden
 
 export function abrir(id, caixa, historico = true) {
   const i = TRABALHOS.findIndex((t) => t.id === id); if (i < 0) return false; if (aberta === id) return true;
-  const t = TRABALHOS[i], p = TRABALHOS[(i + 1) % TRABALHOS.length], palco = ao.palco?.(), nova = !aberta; clearTimeout(tFim);
+  const t = TRABALHOS[i], p = t.foraDaGaleria ? GALERIA[0] : GALERIA[(GALERIA.indexOf(t) + 1) % GALERIA.length], palco = ao.palco?.(), nova = !aberta; clearTimeout(tFim);
   if (nova) foco = document.activeElement; aberta = id;
   const s = folha.style; s.setProperty('--f', t.fundo); s.setProperty('--c', t.cor); s.setProperty('--pf', p.fundo); s.setProperty('--pc', p.cor);
   folha.innerHTML = `<button class="bot fecha" type="button">Voltar</button>
@@ -50,7 +50,7 @@ function gestos() {
 export function fechar(historico = true) {
   if (!aberta) return; const id = aberta; aberta = null; ao.palco?.()?.fechar(); ao.fechou?.(id); folha.classList.remove('aberta'); corpo.classList.remove('em-folha');
   tFim = setTimeout(() => { if (!aberta) { folha.hidden = true; folha.innerHTML = ''; anel?.desmontar(); } }, calmo ? 20 : 1000);
-  foco?.focus?.({ preventScroll: true }); document.title = 'Gabriel Barcelos, desenvolvedor de software'; if (historico) history.pushState({}, '', '/#trabalhos');
+  foco?.focus?.({ preventScroll: true }); document.title = 'Gabriel Barcelos, desenvolvedor de software'; if (historico) history.pushState({}, '', id === 'fina' ? '/#fina' : '/#trabalhos');
 }
 addEventListener('keydown', (e) => {
   if (!aberta) return; if (e.key === 'Escape') fechar(); if (anel && e.key === 'ArrowRight') anel.virar(1); if (anel && e.key === 'ArrowLeft') anel.virar(-1);

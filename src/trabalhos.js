@@ -14,8 +14,8 @@ export const TRABALHOS = [
   },
   {
     id: 'fina', nome: 'Fina', fundo: '#2b1a05', cor: '#ff9a1f', claro: true, url: 'https://investfacil.site', rotuloUrl: 'Ver na Invest Fácil',
-    semLinha: true,
-    telas: ['fina-1', 'invest-3'],
+    foraDaGaleria: true, // tem um capítulo só dela na página
+    telas: [],
     fatos: [['Notas', '1.160'], ['Ligações entre notas', '29.327'], ['Busca', 'Vetorial, com pgvector, somada ao grafo'], ['Orquestração', 'Java e Spring Boot']],
     quadros: [
       { foto: 'cerebro', titulo: 'Uma IA que consulta antes de falar', texto: 'Fina responde dúvidas de finanças em português simples. Antes de escrever, ela consulta um segundo cérebro com 1.160 notas e mostra de onde tirou a informação.' },
@@ -61,3 +61,4 @@ export const TRABALHOS = [
     ],
   },
 ];
+export const GALERIA = TRABALHOS.filter((t) => !t.foraDaGaleria);

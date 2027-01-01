@@ -13,7 +13,7 @@ import { Letras } from './cenas/letras.js';
 import { adiantar } from './cenas/carrossel.js';
 import { Filme } from './filme.js';
 import { Certificados } from './certificados.js';
-import { TRABALHOS } from './trabalhos.js';
+import { GALERIA, TRABALHOS } from './trabalhos.js';
 import { abrir, escondida, estaAberta, fechar, prepararFolha } from './folha.js';
 import { contar, elastico, ima, observar } from './texto.js';
 import { som } from './som.js';
@@ -25,7 +25,7 @@ const destinoInicial = location.pathname.match(/^\/trabalho\/([\w-]+)/)?.[1], an
 let palco = null, C = {};
 
 /* fichas dos trabalhos */
-$('.fichas').innerHTML = TRABALHOS.map((t) => `<li style="--cor:${t.cor};--fd:${t.fundo}"><h3 style="--n:0">${t.nome}</h3>${t.semLinha ? '' : `<p style="--n:1">${t.linha}</p>`}<div class="idas" style="--n:2"><a class="bot" href="/trabalho/${t.id}" data-abre="${t.id}">Ver o projeto</a><a class="link" href="${t.url}" target="_blank" rel="noopener">Abrir o site</a></div></li>`).join('');
+$('.fichas').innerHTML = GALERIA.map((t) => `<li style="--cor:${t.cor};--fd:${t.fundo}"><h3 style="--n:0">${t.nome}</h3><p style="--n:1">${t.linha}</p><div class="idas" style="--n:2"><a class="bot" href="/trabalho/${t.id}" data-abre="${t.id}">Ver o projeto</a><a class="link" href="${t.url}" target="_blank" rel="noopener">Abrir o site</a></div></li>`).join('');
 
 /* conversa da Fina: perguntas, respostas e fontes do teste de 25/12/2026 */
 const PERGUNTAS = [
@@ -66,7 +66,7 @@ document.addEventListener('click', (e) => {
   const h = a.getAttribute('href') || ''; const m = h.match(/^\/?#([\w-]+)$/); if (!m) return; e.preventDefault(); if (!menu.hidden) alternarMenu(false); irPara($('#' + m[1])); history.replaceState({}, '', '/#' + m[1]);
 });
 addEventListener('popstate', () => { const id = location.pathname.match(/^\/trabalho\/([\w-]+)/)?.[1]; if (id) abrir(id, null, false); else fechar(false); });
-prepararFolha({ palco: () => palco, miniaturas: (i) => Object.fromEntries(TRABALHOS[i].telas.map((f, k) => [f, C.helice?.cartoes[i].userData.fotos[k]])), abriu: () => lenis?.stop(), fechou: (id) => { lenis?.start(); const i = TRABALHOS.findIndex((t) => t.id === id), s = $('#trabalhos'); if (i >= 0) { const y = s.offsetTop + (i + .3) / (TRABALHOS.length - .4) * (s.offsetHeight - innerHeight); if (Math.abs(scrollY - y) > innerHeight * .5) { scrollTo(0, y); lenis?.scrollTo(y, { immediate: true, force: true }); } } } });
+prepararFolha({ palco: () => palco, miniaturas: (i) => Object.fromEntries(TRABALHOS[i].telas.map((f, k) => [f, C.helice?.cartoes[GALERIA.indexOf(TRABALHOS[i])].userData.fotos[k]])), abriu: () => lenis?.stop(), fechou: (id) => { lenis?.start(); const i = GALERIA.findIndex((t) => t.id === id), s = $('#trabalhos'); if (i >= 0) { const y = s.offsetTop + (i + .3) / (GALERIA.length - .4) * (s.offsetHeight - innerHeight); if (Math.abs(scrollY - y) > innerHeight * .5) { scrollTo(0, y); lenis?.scrollTo(y, { immediate: true, force: true }); } } } });
 
 /* cor do topo conforme o capítulo que está embaixo dele */
 const caps = $$('.cap'); let tomAtual = '';
@@ -122,7 +122,7 @@ function laco(agora) {
 }
 
 /* gestos sobre as cenas */
-$('#trabalhos').addEventListener('click', (e) => { if (e.target.closest('a,button')) return; const h = C.helice; if (h?.sobre >= 0 || (toque && h)) { const r = h.retangulo(); if (e.clientX > r.x && e.clientX < r.x + r.l && e.clientY > r.y && e.clientY < r.y + r.a) abrir(TRABALHOS[h.ativo].id, r); } });
+$('#trabalhos').addEventListener('click', (e) => { if (e.target.closest('a,button')) return; const h = C.helice; if (h?.sobre >= 0 || (toque && h)) { const r = h.retangulo(); if (e.clientX > r.x && e.clientX < r.x + r.l && e.clientY > r.y && e.clientY < r.y + r.a) abrir(GALERIA[h.ativo].id, r); } });
 $('#contato').addEventListener('pointerdown', (e) => { if (e.target.closest('a,button')) return; if (C.letras?.pegar()) { corpo.classList.add('pegando'); e.preventDefault(); } });
 addEventListener('pointerup', () => { C.letras?.soltarMao(); corpo.classList.remove('pegando'); }); addEventListener('pointercancel', () => C.letras?.soltarMao());
 $('.repete').onclick = () => C.letras?.soltar();
@@ -134,7 +134,7 @@ function contador() { mostrado += (alvoConta - mostrado) * .16; const n = alvoCo
 let aberto = false;
 function abrirPagina() {
   if (aberto) return; aberto = true; corpo.classList.remove('carregando'); entrada.classList.add('abre'); corpo.classList.add('pronta'); palco?.medir(); lenis?.start(); C.abertura?.entrar(); observar();
-  if (ancora.length > 1 && !destinoInicial) irPara(document.getElementById(ancora.slice(1)), true); if (destinoInicial) { irPara($('#trabalhos'), true); if (!abrir(destinoInicial, null, false)) history.replaceState({}, '', '/'); }
+  if (ancora.length > 1 && !destinoInicial) irPara(document.getElementById(ancora.slice(1)), true); if (destinoInicial) { irPara($(destinoInicial === 'fina' ? '#fina' : '#trabalhos'), true); if (!abrir(destinoInicial, null, false)) history.replaceState({}, '', '/'); }
   setTimeout(() => entrada.remove(), 2200); if (palco) setTimeout(() => adiantar(TRABALHOS), 2500);
 }
 async function comecar() {
@@ -145,7 +145,7 @@ async function comecar() {
     C.fita = palco.juntar(new Fita(els.sobre, (fino) => fino
       ? [[1.15, .03], [.75, .07, -.2], [.5, .30, -.3], [-.05, .38, -.2], [.25, .50, -.3], [1.02, .57, -.2], [1.16, .74, -.2], [.92, .935, -.2], [.4, .95, -.2], [-.2, .985]]
       : [[1.10, .02], [.95, .09, -.1], [.92, .24, -.2], [.94, .36, -.3], [.62, .455, -.3], [.20, .43, -.2], [.06, .56, -.2], [.10, .76, -.3], [.24, .90, -.3], [.52, .945, -.2], [.84, .925, -.1], [1.12, .985]]));
-    C.oficio = palco.juntar(new Liso(els.oficio, CORES.papel)); C.helice = palco.juntar(new Helice(els.trabalhos, TRABALHOS)); C.cerebro = palco.juntar(new Cerebro(els.fina, $('.rotulos'))); C.multidao = palco.juntar(new Multidao(els.trajetoria));
+    C.oficio = palco.juntar(new Liso(els.oficio, CORES.papel)); C.helice = palco.juntar(new Helice(els.trabalhos, GALERIA)); C.cerebro = palco.juntar(new Cerebro(els.fina, $('.rotulos'))); C.multidao = palco.juntar(new Multidao(els.trajetoria));
     C.formatura = palco.juntar(new Liso(els.formatura, CORES.rosa)); C.certificados = palco.juntar(new Liso(els.certificados, CORES.papel)); C.letras = palco.juntar(new Letras($('#contato')));
     C.cerebro.nitidez = C.multidao.nitidez = () => palco.nitidez; C.letras.sobraEmbaixo = () => $('#contato footer').offsetHeight;
     C.helice.escuta = (k) => fichas.forEach((f, i) => { f.style.setProperty('--dir', i > k ? 1 : -1); f.classList.toggle('on', i === k); });

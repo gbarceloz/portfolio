@@ -89,7 +89,7 @@ h1,h2,h3{font-weight:800;font-stretch:112%;line-height:1;letter-spacing:-.03em;t
 .entre-chaves{position:absolute;left:0;right:0;top:50%;translate:0 -50%;text-align:center;font-weight:800;font-stretch:112%;letter-spacing:-.03em;line-height:1;font-size:clamp(1.1rem,2.7vw,2.8rem);opacity:0;max-width:7em;margin:auto}
 
 /* trabalhos */
-.trabalhos{height:620vh;color:#fff}
+.trabalhos{height:500vh;color:#fff}
 .fichas li{position:absolute;left:var(--lado);top:50%;width:min(33vw,480px);translate:0 -50%;visibility:hidden;pointer-events:none}
 .fichas li>*{opacity:0;transform:translateY(calc(var(--dir,1)*46px));transition:opacity .28s,transform .5s var(--desliza)}
 .fichas li.on{visibility:visible;pointer-events:auto}.fichas li.on>*{opacity:1;transform:none;transition:opacity .6s calc(var(--n)*60ms + .12s),transform .9s var(--desliza) calc(var(--n)*60ms + .12s)}
