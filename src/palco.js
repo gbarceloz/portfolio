@@ -15,16 +15,18 @@ export class Palco {
     this.capitulos = [];
     this.teto = Math.min(devicePixelRatio || 1, leve ? 1.5 : 2);
     this.nitidez = this.teto;
-    const alvo = () => new THREE.WebGLRenderTarget(4, 4, { samples: leve ? 2 : 4, depthBuffer: true });
+    // no computador, as cores podem passar do máximo e só são ajustadas no fim, sem virar branco
+    const fino = !leve && this.r.extensions.has('EXT_color_buffer_float'), alvo = () => new THREE.WebGLRenderTarget(4, 4, { samples: leve ? 2 : 4, depthBuffer: true, type: fino ? THREE.HalfFloatType : THREE.UnsignedByteType });
     this.alvos = [alvo(), alvo(), alvo()]; this.abre = 0; this.aberto = false;
     this.fluido = new THREE.DataTexture(vetor(nucleo().fluido_saida(), L * A * 4), L, A, THREE.RGBAFormat, THREE.FloatType);
     this.fluido.minFilter = this.fluido.magFilter = THREE.LinearFilter;
     this.passoFluido = relogioFixo((dt) => nucleo().fluido_passo(dt, cursor.x * .5 + .5, cursor.y * .5 + .5, cursor.ativo ? cursor.vx * .5 : 0, cursor.ativo ? cursor.vy * .5 : 0, .16));
     this.fim = new THREE.ShaderMaterial({
       depthTest: false, depthWrite: false,
-      uniforms: { a: { value: null }, b: { value: null }, f: { value: this.fluido }, linha: { value: -1 }, t: { value: 0 }, onda: { value: 0 }, asp: { value: 1 }, forca: { value: calmo ? 0 : 1 }, c: { value: null }, abre: { value: 0 }, tipo: { value: 0 }, centro: { value: new THREE.Vector2(.5, .5) }, tinta: { value: new THREE.Vector3(1, 1, 1) } },
+      uniforms: { a: { value: null }, b: { value: null }, f: { value: this.fluido }, linha: { value: -1 }, t: { value: 0 }, onda: { value: 0 }, asp: { value: 1 }, forca: { value: calmo ? 0 : 1 }, c: { value: null }, abre: { value: 0 }, tipo: { value: 0 }, centro: { value: new THREE.Vector2(.5, .5) }, tinta: { value: new THREE.Vector3(1, 1, 1) }, luz: { value: new THREE.Vector2() } },
       vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=vec4(position.xy,0.,1.); }',
-      fragmentShader: `${FAVO} varying vec2 u; uniform sampler2D a,b,c,f; uniform float linha,t,onda,asp,forca,abre; uniform int tipo; uniform vec2 centro; uniform vec3 tinta;
+      fragmentShader: `${FAVO} varying vec2 u; uniform sampler2D a,b,c,f; uniform float linha,t,onda,asp,forca,abre; uniform int tipo; uniform vec2 centro; uniform vec3 tinta; uniform vec2 luz;
+        vec3 ajusta(vec3 c, float q){ c=clamp(c,0.,48.); float m=max(c.r,max(c.g,c.b)); return q>.5&&m>.8 ? mix(c/m,vec3(1.,.97,.88),.55*(1.-exp(-max(m-1.,0.)*.16)))*(.8+.2*(1.-exp(-(m-.8)*2.))) : min(c,1.); }
         float h1(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
         // quanto do carrossel aparece (x), quanto de tinta do projeto (y) e quanto puxar a imagem na borda (z)
         vec3 passagem(vec2 p, vec2 o, float T){
@@ -43,8 +45,8 @@ export class Palco {
           float x = u.x*asp;
           float w = linha + onda*(sin(x*3.1+t*.9)*.6+sin(x*7.3-t*1.7)*.28+sin(x*1.3+t*.4)*.7)*step(-.5,linha)*smoothstep(0.,.12,linha)*smoothstep(1.,.88,linha);
           vec3 r;
-          if(m.y<w) r = vec3(texture2D(b,m-k).r,texture2D(b,m).g,texture2D(b,m+k).b);
-          else { r = vec3(texture2D(a,m-k).r,texture2D(a,m).g,texture2D(a,m+k).b); r *= 1.-.16*smoothstep(.05,0.,m.y-w)*step(0.,linha); }
+          if(m.y<w) r = vec3(texture2D(b,m-k).r,texture2D(b,m).g,texture2D(b,m+k).b), r = ajusta(r,luz.y);
+          else { r = vec3(texture2D(a,m-k).r,texture2D(a,m).g,texture2D(a,m+k).b); r = ajusta(r,luz.x); r *= 1.-.16*smoothstep(.05,0.,m.y-w)*step(0.,linha); }
           return r;
         }
         void main(){
@@ -130,6 +132,7 @@ export class Palco {
     if (!calmo) { this.passoFluido(dt); this.fluido.needsUpdate = true; }
     const u = this.fim.uniforms, firme = vis.some((c) => c.firme); u.forca.value = calmo || firme ? 0 : chegar(u.forca.value, 1, 3, dt);
     u.a.value = this.alvos[0].texture; u.b.value = this.alvos[vis.length > 1 ? 1 : 0].texture;
+    u.luz.value.set(+!!vis[0].luz, +!!vis[1]?.luz);
     u.linha.value = vis.length > 1 ? 1 - vis[1].topoTela / this.a : -1;
     u.onda.value = chegar(u.onda.value, calmo ? 0 : .012 + Math.min(.05, Math.abs(vel) * .000018), 6, dt);
     u.t.value = t;
