@@ -2,8 +2,9 @@
 // e uma linha ondulada, presa à rolagem, separa uma da outra. O fluido em C++ entorta o resultado onde o cursor passa.
 // Ao abrir um trabalho, o carrossel entra por cima com a passagem desenhada para aquele projeto.
 import * as THREE from 'three';
+import { Pintura } from './gl.js';
 import { nucleo, vetor, relogioFixo } from './nucleo.js';
-import { cursor, calmo, leve, chegar, entre } from './util.js';
+import { cursor, calmo, leve, toque, chegar, entre, tela as medida, medirTela } from './util.js';
 import { FAVO } from './cenas/carrossel.js';
 
 const L = 96, A = 54;
@@ -13,19 +14,24 @@ export class Palco {
     this.r.outputColorSpace = THREE.LinearSRGBColorSpace;
     this.r.autoClear = true;
     this.capitulos = [];
-    this.teto = Math.min(devicePixelRatio || 1, leve ? 1.5 : 2);
+    medirTela();
+    // teto de nitidez: a da tela, limitada pela quantidade de pontos que a placa dá conta de pintar com folga
+    this.teto = Math.min(devicePixelRatio || 1, leve ? 1.5 : 2, Math.sqrt((leve ? 1.3e6 : 4.2e6) / (medida.l * medida.g)));
     this.nitidez = this.teto;
-    // no computador, as cores podem passar do máximo e só são ajustadas no fim, sem virar branco
-    const fino = !leve && this.r.extensions.has('EXT_color_buffer_float'), alvo = () => new THREE.WebGLRenderTarget(4, 4, { samples: leve ? 2 : 4, depthBuffer: true, type: fino ? THREE.HalfFloatType : THREE.UnsignedByteType });
-    this.alvos = [alvo(), alvo(), alvo()]; this.abre = 0; this.aberto = false;
+    // no computador, as cores do cérebro podem passar do máximo e só são ajustadas no fim, sem virar branco. O resto não precisa e usa metade da memória
+    const fino = !leve && this.r.extensions.has('EXT_color_buffer_float'), alvo = (f) => new THREE.WebGLRenderTarget(4, 4, { samples: leve ? 2 : 4, depthBuffer: true, type: f ? THREE.HalfFloatType : THREE.UnsignedByteType });
+    this.alvos = [alvo(), alvo(), alvo()]; this.largo = fino ? alvo(true) : null; this.abre = 0; this.aberto = false;
+    // o rastro só existe onde há cursor; em tela de toque ele não é calculado nem lido
+    const rastro = !toque && !calmo && this.r.extensions.has('OES_texture_float_linear'); this.rastro = rastro; this.mexeu = 9;
     this.fluido = new THREE.DataTexture(vetor(nucleo().fluido_saida(), L * A * 4), L, A, THREE.RGBAFormat, THREE.FloatType);
     this.fluido.minFilter = this.fluido.magFilter = THREE.LinearFilter;
     this.passoFluido = relogioFixo((dt) => nucleo().fluido_passo(dt, cursor.x * .5 + .5, cursor.y * .5 + .5, cursor.ativo ? cursor.vx * .5 : 0, cursor.ativo ? cursor.vy * .5 : 0, .16));
-    this.fim = new THREE.ShaderMaterial({
+    this.fim = new Pintura({
+      defines: { RASTRO: +rastro },
       depthTest: false, depthWrite: false,
-      uniforms: { a: { value: null }, b: { value: null }, f: { value: this.fluido }, linha: { value: -1 }, t: { value: 0 }, onda: { value: 0 }, asp: { value: 1 }, forca: { value: calmo ? 0 : 1 }, c: { value: null }, abre: { value: 0 }, tipo: { value: 0 }, centro: { value: new THREE.Vector2(.5, .5) }, tinta: { value: new THREE.Vector3(1, 1, 1) }, luz: { value: new THREE.Vector2() } },
+      uniforms: { a: { value: null }, b: { value: null }, f: { value: this.fluido }, linha: { value: -1 }, t: { value: 0 }, onda: { value: 0 }, asp: { value: 1 }, forca: { value: calmo ? 0 : 1 }, c: { value: null }, abre: { value: 0 }, tipo: { value: 0 }, centro: { value: new THREE.Vector2(.5, .5) }, tinta: { value: new THREE.Vector3(1, 1, 1) }, luz: { value: new THREE.Vector2() }, sombra: { value: 0 } },
       vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=vec4(position.xy,0.,1.); }',
-      fragmentShader: `${FAVO} varying vec2 u; uniform sampler2D a,b,c,f; uniform float linha,t,onda,asp,forca,abre; uniform int tipo; uniform vec2 centro; uniform vec3 tinta; uniform vec2 luz;
+      fragmentShader: `${FAVO} varying vec2 u; uniform sampler2D a,b,c,f; uniform float linha,t,onda,asp,forca,abre; uniform int tipo; uniform vec2 centro; uniform vec3 tinta; uniform vec2 luz; uniform float sombra;
         vec3 ajusta(vec3 c, float q){ c=clamp(c,0.,48.); float m=max(c.r,max(c.g,c.b)); return q>.5&&m>.8 ? mix(c/m,vec3(1.,.97,.88),.55*(1.-exp(-max(m-1.,0.)*.16)))*(.8+.2*(1.-exp(-(m-.8)*2.))) : min(c,1.); }
         float h1(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
         // quanto do carrossel aparece (x), quanto de tinta do projeto (y) e quanto puxar a imagem na borda (z)
@@ -39,14 +45,25 @@ export class Palco {
           float s=(p.x+p.y*.55)*5.2, i=floor(s), sobe=mod(i,2.), y=mix(p.y,1.-p.y,sobe), k=T*1.9-h1(vec2(i,1.))*.35-abs(i/5.2-o.x)*.16, d=y-k; return vec3(step(d,-.16), step(d,0.)*step(-.16,d)*(1.+mod(i,3.)), 0.);
         }
         vec3 cor(vec2 u){
+          #if RASTRO
           vec3 q = texture2D(f,u).xyz*forca;
           vec2 d = clamp(q.xy*.045,-.06,.06), m = u-d;
           vec2 k = d*.22*q.z;
+          #else
+          vec2 m = u;
+          #endif
           float x = u.x*asp;
           float w = linha + onda*(sin(x*3.1+t*.9)*.6+sin(x*7.3-t*1.7)*.28+sin(x*1.3+t*.4)*.7)*step(-.5,linha)*smoothstep(0.,.12,linha)*smoothstep(1.,.88,linha);
           vec3 r;
-          if(m.y<w) r = vec3(texture2D(b,m-k).r,texture2D(b,m).g,texture2D(b,m+k).b), r = ajusta(r,luz.y);
-          else { r = vec3(texture2D(a,m-k).r,texture2D(a,m).g,texture2D(a,m+k).b); r = ajusta(r,luz.x); r *= 1.-.16*smoothstep(.05,0.,m.y-w)*step(0.,linha); }
+          #if RASTRO
+          if(m.y<w) r = ajusta(vec3(texture2D(b,m-k).r,texture2D(b,m).g,texture2D(b,m+k).b),luz.y);
+          else r = ajusta(vec3(texture2D(a,m-k).r,texture2D(a,m).g,texture2D(a,m+k).b),luz.x);
+          #else
+          if(m.y<w) r = ajusta(texture2D(b,m).rgb,luz.y);
+          else r = ajusta(texture2D(a,m).rgb,luz.x);
+          #endif
+          // a seção que chega faz sombra na de trás; entre duas da mesma cor não há sombra, senão aparece um risco no meio da página
+          if(m.y>=w) r *= 1.-.16*sombra*smoothstep(.05,0.,m.y-w)*smoothstep(0.,.10,linha);
           return r;
         }
         void main(){
@@ -65,31 +82,38 @@ export class Palco {
     this.media = 12; this.contagem = 0; this.boa = 0;
     this.medir();
   }
-  juntar(c) { this.capitulos.push(c); c.redimensionar?.(this.l, this.a); return c; }
-  medir() {
-    this.l = document.documentElement.clientWidth; this.a = innerHeight;
-    this.r.setPixelRatio(this.nitidez); this.r.setSize(this.l, this.a, false);
-    const w = Math.round(this.l * this.nitidez), h = Math.round(this.a * this.nitidez);
-    this.alvos.forEach((x) => x.setSize(w, h));
-    this.fim.uniforms.asp.value = this.l / this.a;
-    this.px = this.nitidez;
-    this.carrossel?.redimensionar(this.l, this.a);
-    const y = scrollY;
-    for (const c of this.capitulos) {
-      const r = c.el.getBoundingClientRect(); c.topo = r.top + y; c.altura = r.height;
-      c.redimensionar?.(this.l, this.a);
-    }
+  juntar(c) { this.capitulos.push(c); this.ajustar(c); return c; }
+  // entrega as medidas a uma cena. Cada uma é composta para a altura fixa; a câmera só se estende para baixo, atrás da barra do navegador
+  ajustar(c) {
+    c.A = this.A; c.redimensionar?.(this.l, c.inteiro ? this.A : this.a, this.a);
+    if (!c.inteiro && c.camera?.setViewOffset) { if (this.A !== this.a) c.camera.setViewOffset(this.l, this.a, 0, 0, this.l, this.A); else if (c.camera.view) c.camera.clearViewOffset(); }
   }
+  // a tela só é refeita quando a janela muda mesmo de tamanho; fora isso, aqui só se confere onde cada capítulo está
+  medir() {
+    medirTela(); const mudou = this.l !== medida.l || this.a !== medida.a || this.A !== medida.g, y = scrollY; this.l = medida.l; this.a = medida.a; this.A = medida.g;
+    if (mudou) {
+      const antes = this.teto; this.teto = Math.min(devicePixelRatio || 1, leve ? 1.5 : 2, Math.sqrt((leve ? 1.3e6 : 4.2e6) / (this.l * this.A))); this.nitidez = Math.min(this.teto, this.nitidez === antes ? this.teto : this.nitidez);
+      this.r.setPixelRatio(this.teto); this.r.setSize(this.l, this.A, false); this.fim.uniforms.asp.value = this.l / this.A; this.afinar(); if (this.carrossel) this.ajustar(this.carrossel);
+    }
+    for (const c of this.capitulos) {
+      const r = c.el.getBoundingClientRect(), altura = r.height, outro = mudou || Math.abs((c.altura || 0) - altura) > .5; c.topo = r.top + y; c.altura = altura;
+      if (outro) this.ajustar(c);
+    }
+    this.chapado = null;
+  }
+  // nitidez das cenas: muda só as imagens de trabalho, nunca a tela, então nada pisca
+  afinar() { const w = Math.round(this.l * this.nitidez), h = Math.round(this.A * this.nitidez); this.alvos.forEach((x) => x.setSize(w, h)); this.largo?.setSize(w, h); this.chapado = null; }
+  alvo(c, i) { return c.luz && this.largo ? this.largo : this.alvos[i]; }
   // sobe as imagens e compila os desenhos de cada cena durante a carga, um por vez, para nada engasgar na rolagem
   async aquecer(c) {
     const respiro = () => new Promise((ok) => setTimeout(ok, 0)), fotos = new Set();
     c.cena.traverse((o) => { Object.values(o.material?.uniforms || {}).forEach((u) => u.value?.isTexture && fotos.add(u.value)); o.userData.fotos?.forEach((f) => fotos.add(f)); });
     for (const f of fotos) { if (f.image) this.r.initTexture(f); await respiro(); }
     const some = []; c.cena.traverse((o) => { if (o.isMesh && !o.visible) { o.visible = true; some.push(o); } });
-    this.r.setRenderTarget(this.alvos[0]); this.r.render(c.cena, c.camera); this.r.setRenderTarget(null); some.forEach((o) => { o.visible = false; }); await respiro();
+    this.r.setRenderTarget(this.alvo(c, 0)); this.r.render(c.cena, c.camera); this.r.setRenderTarget(null); some.forEach((o) => { o.visible = false; }); await respiro();
   }
   // põe o carrossel de um trabalho por cima da página, nascendo no ponto (x, y) da tela
-  abrir(carrossel, tipo, tinta, x = .5, y = .5) { this.carrossel = carrossel; this.aberto = true; const u = this.fim.uniforms; u.tipo.value = tipo; u.tinta.value.set(...tinta); u.centro.value.set(x, 1 - y); carrossel.redimensionar(this.l, this.a); }
+  abrir(carrossel, tipo, tinta, x = .5, y = .5) { this.carrossel = carrossel; this.aberto = true; const u = this.fim.uniforms; u.tipo.value = tipo; u.tinta.value.set(...tinta); u.centro.value.set(x, 1 - y); this.ajustar(carrossel); }
   fechar() { this.aberto = false; }
   // de um trabalho para o próximo: guarda o último quadro do carrossel atual e passa por cima dele
   congelar() { const e = this.carrossel; if (!e || this.abre <= 0) return; this.r.setRenderTarget(this.alvos[0]); this.r.setClearColor(e.fundo, 1); this.r.render(e.cena, e.camera); this.r.setRenderTarget(null); this.gelo = true; this.abre = 0; }
@@ -100,9 +124,9 @@ export class Palco {
     if (document.hidden || ms > 120) { this.contagem = 0; return; } // aba escondida ou engasgo de carga não contam
     this.media = this.media * .95 + ms * .05;
     if (++this.contagem < 70) return;
-    if (this.media > 18.6 && this.nitidez > .7) { this.falhou = this.nitidez; this.nitidez = Math.max(.7, this.nitidez * .85); this.contagem = 0; this.boa = 0; this.medir(); }
+    if (this.media > 18.6 && this.nitidez > .7) { this.falhou = this.nitidez; this.nitidez = Math.max(.7, this.nitidez * .85); this.contagem = 0; this.boa = 0; this.afinar(); }
     else if (this.media < 17.4 && this.nitidez < this.teto) {
-      if (++this.boa > 900) { const sobe = Math.min(this.teto, this.nitidez * 1.12); this.boa = 0; if (!this.falhou || sobe < this.falhou * .97) { this.nitidez = sobe; this.contagem = 0; this.medir(); } }
+      if (++this.boa > 900) { const sobe = Math.min(this.teto, this.nitidez * 1.12); this.boa = 0; if (!this.falhou || sobe < this.falhou * .97) { this.nitidez = sobe; this.contagem = 0; this.afinar(); } }
     } else this.boa = 0;
   }
   desenhar(y, vel, dt, t) {
@@ -110,30 +134,35 @@ export class Palco {
     for (const c of this.capitulos) {
       const topo = c.topo - y, base = topo + c.altura;
       c.p = entre((y - c.topo) / Math.max(1, c.altura - this.a)); c.topoTela = topo; c.baseTela = base;
-      const visivel = topo < this.a + 2 && base > -2;
+      const visivel = topo < this.A + 2 && base > -2;
       if (visivel) vis.push(c);
       if (c.visivel !== visivel) { c.visivel = visivel; c.trocou?.(visivel); }
     }
     const e = this.carrossel, U = this.fim.uniforms;
     if (e) {
-      this.abre = calmo ? +this.aberto : entre(this.abre + (this.aberto ? dt / 1.35 : -dt / .95)); const q = this.abre; U.abre.value = q >= 1 ? 1 : q * q * (3 - 2 * q) * .999;
+      this.chapado = null; this.abre = calmo ? +this.aberto : entre(this.abre + (this.aberto ? dt / 1.35 : -dt / .95)); const q = this.abre; U.abre.value = q >= 1 ? 1 : q * q * (3 - 2 * q) * .999;
       if (q > 0) { e.quadro(dt, t); this.r.setRenderTarget(this.alvos[2]); this.r.setClearColor(e.fundo, 1); this.r.render(e.cena, e.camera); U.c.value = this.alvos[2].texture; }
       if (this.gelo && this.aberto && q < 1) { U.a.value = this.alvos[0].texture; U.linha.value = -1; U.forca.value = 0; U.t.value = t; this.r.setRenderTarget(null); this.r.render(this.cena, this.camera); return; }
       if (q >= 1) { this.gelo = false; U.t.value = t; this.r.setRenderTarget(null); this.r.render(this.cena, this.camera); return; } // a página está toda coberta
     }
     // com mais de dois na tela (raro), valem os que ocupam mais espaço
-    if (vis.length > 2) vis.sort((m, n) => (Math.min(this.a, n.baseTela) - Math.max(0, n.topoTela)) - (Math.min(this.a, m.baseTela) - Math.max(0, m.topoTela))).splice(2);
+    if (vis.length > 2) vis.sort((m, n) => (Math.min(this.A, n.baseTela) - Math.max(0, n.topoTela)) - (Math.min(this.A, m.baseTela) - Math.max(0, m.topoTela))).splice(2);
     vis.sort((m, n) => m.topo - n.topo);
     if (!vis.length) return;
+    // capítulo de cor lisa ocupando tudo: pinta uma vez e deixa a placa descansar até algo mudar
+    if (vis.length === 1 && vis[0].liso && !(e && this.abre > 0)) { const c = vis[0], h = c.fundo.getHex(); if (this.chapado !== h) { this.r.setRenderTarget(null); this.r.setClearColor(c.fundo, 1); this.r.clear(); this.chapado = h; } return; }
+    this.chapado = null;
     vis.forEach((c, i) => {
       c.quadro(dt, t, vel);
-      this.r.setRenderTarget(this.alvos[i]); this.r.setClearColor(c.fundo, 1); this.r.render(c.cena, c.camera);
+      this.r.setRenderTarget(this.alvo(c, i)); this.r.setClearColor(c.fundo, 1); this.r.render(c.cena, c.camera);
     });
-    if (!calmo) { this.passoFluido(dt); this.fluido.needsUpdate = true; }
+    // o rastro some em poucos segundos; parado, não há o que calcular
+    if (this.rastro) { this.mexeu = cursor.ativo && Math.abs(cursor.vx) + Math.abs(cursor.vy) > .02 ? 0 : this.mexeu + dt; if (this.mexeu < 4) { this.passoFluido(dt); this.fluido.needsUpdate = true; } }
     const u = this.fim.uniforms, firme = vis.some((c) => c.firme); u.forca.value = calmo || firme ? 0 : chegar(u.forca.value, 1, 3, dt);
-    u.a.value = this.alvos[0].texture; u.b.value = this.alvos[vis.length > 1 ? 1 : 0].texture;
+    const k = Math.min(1, vis.length - 1); u.a.value = this.alvo(vis[0], 0).texture; u.b.value = this.alvo(vis[k], k).texture;
+    const fa = vis[0].fundo, fb = vis[k].fundo; u.sombra.value = Math.min(1, (Math.abs(fa.r - fb.r) + Math.abs(fa.g - fb.g) + Math.abs(fa.b - fb.b)) * 4);
     u.luz.value.set(+!!vis[0].luz, +!!vis[1]?.luz);
-    u.linha.value = vis.length > 1 ? 1 - vis[1].topoTela / this.a : -1;
+    u.linha.value = vis.length > 1 ? 1 - vis[1].topoTela / this.A : -1;
     u.onda.value = chegar(u.onda.value, calmo ? 0 : .012 + Math.min(.05, Math.abs(vel) * .000018), 6, dt);
     u.t.value = t;
     this.r.setRenderTarget(null); this.r.render(this.cena, this.camera);

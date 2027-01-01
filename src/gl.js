@@ -1,7 +1,14 @@
 // Trechos de GLSL usados por mais de uma cena.
 import * as THREE from 'three';
-import { CORES, arquivo, rgb } from './util.js';
+import { CORES, arquivo, leve, rgb } from './util.js';
 THREE.ColorManagement.enabled = false;
+// Cada placa de vídeo faz o que quer com smoothstep de limites invertidos e com potência de número negativo: a GLSL deixa indefinido.
+// Este material troca os dois por versões que dão o mesmo resultado em qualquer aparelho.
+const SEGURO = `float ss(float a, float b, float x){ float t=clamp((x-a)/(b-a),0.,1.); return t*t*(3.-2.*t); }
+float pot(float b, float e){ return pow(max(b,1e-5),e); }
+`;
+const firmar = (s) => SEGURO + s.replace(/\bsmoothstep\(/g, 'ss(').replace(/\bpow\(/g, 'pot(');
+export class Pintura extends THREE.ShaderMaterial { constructor(p) { super({ ...p, vertexShader: firmar(p.vertexShader), fragmentShader: firmar(p.fragmentShader) }); } }
 export const v3 = (h) => new THREE.Vector3(...rgb(h));
 const g = (h) => `vec3(${rgb(h).map((x) => x.toFixed(4)).join(',')})`;
 
@@ -45,4 +52,4 @@ export function tiraDeTubo(ao_longo, em_volta) {
 }
 
 const fila = new THREE.TextureLoader();
-export const textura = (url) => new Promise((ok) => fila.load(arquivo(url), (t) => { t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8; ok(t); }, undefined, () => ok(new THREE.Texture())));
+export const textura = (url) => new Promise((ok) => fila.load(arquivo(url), (t) => { t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = leve ? 4 : 8; ok(t); }, undefined, () => ok(new THREE.Texture())));

@@ -1,6 +1,6 @@
 // Sobre: um cacho comprido que a rolagem desenha pela página, passando por trás do texto.
 import * as THREE from 'three';
-import { ESTUDIO, MOLA, tiraDeTubo } from '../gl.js';
+import { Pintura, ESTUDIO, MOLA, tiraDeTubo } from '../gl.js';
 import { CORES, calmo, chegar, leve, rgb } from '../util.js';
 
 export class Fita {
@@ -12,7 +12,7 @@ export class Fita {
     const g = this.g = new THREE.BufferGeometry(); const n = tira.pos.length / 3;
     g.setAttribute('position', new THREE.BufferAttribute(tira.pos, 3)); g.setIndex(tira.idx);
     g.setAttribute('eixo', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('rumo', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-    this.malha = new THREE.Mesh(g, new THREE.ShaderMaterial({
+    this.malha = new THREE.Mesh(g, new Pintura({
       uniforms: { ate: { value: 0 }, raio: { value: 40 }, grosso: { value: 14 }, voltas: { value: 40 }, giro: { value: 0 }, comprimento: { value: 1 }, c1: { value: rgb(CORES.rosa) }, c2: { value: rgb(CORES.violeta) } },
       vertexShader: `${MOLA}
         attribute vec3 eixo, rumo; uniform float ate, raio, grosso, voltas, giro, comprimento; varying vec3 vn; varying float vo, vs, some;

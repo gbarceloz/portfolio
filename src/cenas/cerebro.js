@@ -1,6 +1,7 @@
 // Fina: um cérebro de verdade por fora e o grafo de verdade por dentro. Cada nota é um neurônio plantado no córtex e cada ligação é uma
 // fibra. C++ traça as fibras, dispara os impulsos e acha os caminhos; o Blender assou a luz das dobras.
 import * as THREE from 'three';
+import { Pintura } from '../gl.js';
 import { nucleo, vetor, curtos, relogioFixo } from '../nucleo.js';
 import { arquivo, calmo, chegar, cursor, entre, leve, mistura, rgb, suave, toque } from '../util.js';
 import { som } from '../som.js';
@@ -9,8 +10,12 @@ const AREAS = ['#ffd9a0', '#ffc81e', '#ff8a3c', '#ffe27a', '#ff6b4a', '#f7931a',
 const POR_LINHA = 64, PONTOS = 16, LARGA = POR_LINHA * PONTOS, NEURONIO = .082, LONGE = .95;
 const FIO = `uniform sampler2D fio; vec4 no(float f, int k){ int i=int(f+.5); return texelFetch(fio, ivec2((i%${POR_LINHA})*${PONTOS}+clamp(k,0,${PONTOS - 1}), i/${POR_LINHA}), 0); }
   vec4 ao(float f, float s){ float u=clamp(s,0.,1.)*${PONTOS - 1}.; int k=int(min(floor(u),${PONTOS - 2}.)); float x=u-float(k); vec4 a=no(f,k-1), b=no(f,k), c=no(f,k+1), d=no(f,k+2); return .5*(2.*b+(c-a)*x+(2.*a-5.*b+4.*c-d)*x*x+(3.*b-a-3.*c+d)*x*x*x); }`;
-const RUIDO = `float h3(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.x+p.y)*p.z); }
-  float ruido(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
+// ruído pronto num cubo de 32³ com quatro canais: uma leitura de textura no lugar de dezenas de contas por pixel
+const RUIDO = `uniform sampler3D graos; vec4 rd(vec3 p){ vec3 i=floor(p), f=p-i; f=f*f*(3.-2.*f); return texture(graos,(i+f+.5)/32.); }`;
+function graos() {
+  let s = 7; const d = new Uint8Array(32 * 32 * 32 * 4); for (let i = 0; i < d.length; i++) { s = (s * 1664525 + 1013904223) >>> 0; d[i] = s >>> 24; }
+  const t = new THREE.Data3DTexture(d, 32, 32, 32); t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return t;
+}
 const baixar = (u) => fetch(arquivo(u)).then((r) => r.arrayBuffer());
 
 export class Cerebro {
@@ -32,10 +37,10 @@ export class Cerebro {
     e.fibras_tracar(n, this.f); e.impulsos_ligar(n, this.f);
     const linhas = Math.ceil(this.f / POR_LINHA), fio = new THREE.DataTexture(vetor(e.fibras_fio(), LARGA * linhas * 4).slice(), LARGA, linhas, THREE.RGBAFormat, THREE.FloatType); fio.needsUpdate = true;
     this.brilho = new THREE.DataTexture(vetor(e.impulsos_brilho(), n), n, 1, THREE.RedFormat, THREE.FloatType); this.brilho.needsUpdate = true;
-    this.u = { t: { value: 0 }, px: { value: 1 }, nasce: { value: 0 }, sobre: { value: -1 }, aceso: { value: 0 }, corte: { value: 2 }, lente: { value: new THREE.Vector3() }, cresce: { value: 0 }, dentro: { value: 0 }, asp: { value: 1 }, fio: { value: fio }, brilho: { value: this.brilho } };
+    this.u = { t: { value: 0 }, px: { value: 1 }, nasce: { value: 0 }, sobre: { value: -1 }, aceso: { value: 0 }, corte: { value: 2 }, lente: { value: new THREE.Vector3() }, cresce: { value: 0 }, dentro: { value: 0 }, asp: { value: 1 }, fio: { value: fio }, brilho: { value: this.brilho }, graos: { value: graos() } };
     this.cores = new Float32Array(n * 3); meta.areas.forEach((a, i) => this.cores.set(rgb(AREAS[a % 16]), i * 3));
     this.montarCasca(casca); this.montarFibras(); this.montarImpulsos(); this.montarCorpos(); this.montarNeuronios(celulas);
-    this.rotulos = Array.from({ length: leve ? 7 : 12 }, () => { const s = document.createElement('span'); s.className = 'rotulo'; this.camada.append(s); return { s, i: -1 }; });
+    this.rotulos = Array.from({ length: leve ? 7 : 12 }, () => { const s = document.createElement('span'); s.className = 'rotulo'; this.camada.append(s); return { s, i: -1, larg: 0 }; });
     this.trilhas(); this.pronto = true;
   }
   montarCasca(b) {
@@ -44,16 +49,16 @@ export class Cerebro {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('cor', new THREE.BufferAttribute(cor, 3)); g.setAttribute('extra', new THREE.BufferAttribute(x, 3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, 8 + n * 16, m), 1));
     const vertexShader = `attribute vec3 cor, extra; uniform sampler2D brilho; varying vec3 vn, vp, vc, vo; varying float vd, va, vb;
       void main(){ vec4 m=modelViewMatrix*vec4(position,1.); vn=normalMatrix*normal; vp=-m.xyz; vc=cor; vo=position; vd=extra.y; va=extra.z; vb=texelFetch(brilho,ivec2(int(extra.x+.5),0),0).r; gl_Position=projectionMatrix*m; }`;
-    this.casca = new THREE.Mesh(g, new THREE.ShaderMaterial({
+    this.casca = new THREE.Mesh(g, new Pintura({
       uniforms: this.u, vertexShader,
       fragmentShader: `${RUIDO} uniform float corte, nasce; uniform vec3 lente; varying vec3 vn, vp, vc, vo; varying float vd, va, vb;
         void main(){
           float q=corte-vo.z+.035*sin(vo.y*9.+vo.x*7.), L=length(gl_FragCoord.xy-lente.xy)-lente.z; if(q<0.||L<0.) discard;
-          vec3 N=normalize(vn), V=normalize(vp); float g=smoothstep(.30,.78,vd), miudo=ruido(vo*34.), ao=va*va*(3.-2.*va);
+          vec3 N=normalize(vn), V=normalize(vp); float g=smoothstep(.30,.78,vd), miudo=rd(vo*34.).x, ao=va*va*(3.-2.*va);
           // vasos: cristas finas de ruído dobrado, mais fortes nos sulcos
-          vec3 w=vo*3.1+1.6*vec3(ruido(vo*4.2),ruido(vo*4.2+7.),ruido(vo*4.2+13.)); float veio=1.-smoothstep(.0,.030,abs(ruido(w*1.5)-.5)), fino=1.-smoothstep(.0,.045,abs(ruido(w*4.3+3.)-.5));
+          vec3 w=vo*3.1+1.6*rd(vo*4.2).xyz; float veio=1.-smoothstep(.0,.030,abs(rd(w*1.5).x-.5)), fino=1.-smoothstep(.0,.045,abs(rd(w*4.3+3.).y-.5));
           vec3 c=mix(vec3(.50,.155,.135),vec3(.90,.63,.545),g); c=mix(c,vec3(.93,.72,.60),.25*miudo*g); c=mix(c,vec3(.55,.10,.12),veio*.62+fino*.20);
-          vec3 n2=normalize(N+(vec3(ruido(vo*21.),ruido(vo*21.+5.),ruido(vo*21.+9.))-.5)*.34);
+          vec3 n2=normalize(N+(rd(vo*21.).xyz-.5)*.34);
           vec3 l1=normalize(vec3(-.55,.75,.62)), l2=normalize(vec3(.85,.15,-.35)), l3=normalize(vec3(-.7,-.35,-.45));
           float d1=max(dot(N,l1),0.), env=max(dot(N,l1)*.5+.5,0.), f=pow(1.-max(dot(N,V),0.),3.);
           vec3 luz=vec3(1.,.93,.84)*(d1*.92+env*env*.22)+vec3(.20,.09,.07)*env; vec3 o=c*luz*mix(.16,1.,ao);
@@ -64,12 +69,12 @@ export class Cerebro {
           o+=vec3(1.,.74,.20)*(smoothstep(.07,0.,q)*1.1+smoothstep(5.,0.,L)*.9*step(1.,lente.z));
           gl_FragColor=vec4(o,1.); }`,
     }));
-    this.vidro = new THREE.Mesh(g, new THREE.ShaderMaterial({
+    this.vidro = new THREE.Mesh(g, new Pintura({
       uniforms: this.u, vertexShader, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
       fragmentShader: `uniform float corte, nasce, aceso, dentro; uniform vec3 lente; varying vec3 vn, vp, vc, vo; varying float vd, va, vb;
         void main(){
           float q=corte-vo.z+.035*sin(vo.y*9.+vo.x*7.), L=length(gl_FragCoord.xy-lente.xy)-lente.z; if(q>=0.&&L>=0.) discard;
-          float z=length(vp), f=1.-abs(dot(normalize(vn),vp/z)), borda=f*f*f*f, frente=gl_FrontFacing?1.:.28;
+          float z=length(vp), f=max(0.,1.-abs(dot(normalize(vn),vp/z))), borda=f*f*f*f, frente=gl_FrontFacing?1.:.28;
           vec3 c=mix(vec3(1.,.66,.30),vc,.5), o=c*borda*.30*(.35+.65*smoothstep(.2,.8,vd))+c*.010*smoothstep(.4,.9,vd);
           o+=vec3(1.,.78,.34)*vb*(.05+.45*borda);
           o*=frente*mix(1.,.55,aceso)*mix(1.,.38,dentro)*smoothstep(.02,.75,z)*nasce;
@@ -83,7 +88,7 @@ export class Cerebro {
     for (let i = 0; i < F; i++) for (let k = 0; k < 3; k++) { c1[i * 3 + k] = this.cores[this.lig[this.quais[i] * 2] * 3 + k] * 255; c2[i * 3 + k] = this.cores[this.lig[this.quais[i] * 2 + 1] * 3 + k] * 255; }
     g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from({ length: PONTOS * 3 }, (_, i) => (i % 3 ? 0 : i / 3)), 3)); g.instanceCount = F;
     g.setAttribute('c1', new THREE.InstancedBufferAttribute(c1, 3, true)); g.setAttribute('c2', new THREE.InstancedBufferAttribute(c2, 3, true)); this.chegaF = new THREE.InstancedBufferAttribute(this.fchega, 2); g.setAttribute('chega', this.chegaF);
-    this.fibras = new THREE.Line(g, new THREE.ShaderMaterial({
+    this.fibras = new THREE.Line(g, new Pintura({
       uniforms: this.u, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       vertexShader: `${FIO} attribute vec3 c1, c2; attribute vec2 chega; uniform float cresce, dentro; varying vec3 c; varying float q, z, a, r;
         void main(){ int k=int(position.x+.5); float id=float(gl_InstanceID), s=position.x/${PONTOS - 1}.; vec4 P=no(id,k); vec3 T=normalize(no(id,k+1).xyz-no(id,k-1).xyz+1e-5);
@@ -102,13 +107,13 @@ export class Cerebro {
     const K = 11, p = [], ix = []; for (let i = 0; i < K; i++) p.push(i / (K - 1), -1, 0, i / (K - 1), 1, 0); for (let i = 0; i < K - 1; i++) { const a = i * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3)); g.setIndex(ix); g.instanceCount = 0;
     this.saida = new THREE.InstancedBufferAttribute(vetor(nucleo().impulsos_saida(), 2400 * 4), 4); this.saida.setUsage(THREE.DynamicDrawUsage); g.setAttribute('pulso', this.saida);
-    this.impulsos = new THREE.Mesh(g, new THREE.ShaderMaterial({
+    this.impulsos = new THREE.Mesh(g, new Pintura({
       uniforms: this.u, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
       vertexShader: `${FIO} attribute vec4 pulso; uniform float asp, px, cresce; varying vec2 w; varying float b;
         void main(){ float comp=max(.2,no(pulso.x,${PONTOS - 1}).w), cauda=min(.34,.20/comp), s=pulso.y-pulso.w*cauda*position.x; vec3 P=ao(pulso.x,s).xyz, Q=ao(pulso.x,s-pulso.w*.03).xyz;
           vec4 m=modelViewMatrix*vec4(P,1.), a=projectionMatrix*m, c=projectionMatrix*modelViewMatrix*vec4(Q,1.); vec2 d=(a.xy/a.w-c.xy/c.w)*vec2(asp,1.); d=length(d)<1e-6?vec2(1.,0.):normalize(d);
           float gr=clamp(.011/max(.05,-m.z),3.4/px,11./px)*(1.-.8*position.x); a.xy+=vec2(-d.y/asp,d.x)*position.y*gr*a.w; w=position.xy; b=pulso.z*smoothstep(.02,.14,-m.z)*smoothstep(7.5,1.,-m.z)*smoothstep(.55,1.,cresce); gl_Position=m.z>-.02?vec4(2.,2.,2.,1.):a; }`,
-      fragmentShader: `uniform float aceso; varying vec2 w; varying float b; void main(){ float q=1.-abs(w.y), h=pow(1.-w.x,1.6)*smoothstep(0.,.14,w.x+.06*q); gl_FragColor=vec4(mix(vec3(1.,.52,.10),vec3(1.,.95,.74),h*q*q)*pow(q,1.7)*h*b*mix(1.15,.5,aceso),1.); }`,
+      fragmentShader: `uniform float aceso; varying vec2 w; varying float b; void main(){ float q=max(0.,1.-abs(w.y)), h=pow(1.-w.x,1.6)*smoothstep(0.,.14,w.x+.06*q); gl_FragColor=vec4(mix(vec3(1.,.52,.10),vec3(1.,.95,.74),h*q*q)*pow(q,1.7)*h*b*mix(1.15,.5,aceso),1.); }`,
     }));
     this.impulsos.frustumCulled = false; this.impulsos.renderOrder = 3; this.cena.add(this.impulsos);
   }
@@ -116,7 +121,7 @@ export class Cerebro {
   montarCorpos() {
     const n = this.n, g = new THREE.BufferGeometry(), tam = Float32Array.from(this.grau, (x) => .55 + Math.sqrt(x) * .085); g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); g.setAttribute('cor', new THREE.BufferAttribute(this.cores, 3)); g.setAttribute('tam', new THREE.BufferAttribute(tam, 1));
     this.chegaN = new THREE.BufferAttribute(this.chega, 1); g.setAttribute('chega', this.chegaN);
-    this.pontos = new THREE.Points(g, new THREE.ShaderMaterial({
+    this.pontos = new THREE.Points(g, new Pintura({
       uniforms: this.u, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       vertexShader: `attribute vec3 cor; attribute float tam, chega; uniform sampler2D brilho; uniform float t, px, sobre, aceso, cresce, dentro; varying vec3 c; varying float b;
         void main(){ float id=float(gl_VertexID), d=t-chega, p=d<0.?0.:exp(-d*.9), h=abs(id-sobre)<.5?1.:0., l=texelFetch(brilho,ivec2(gl_VertexID,0),0).r; vec4 m=modelViewMatrix*vec4(position,1.); float z=-m.z;
@@ -127,7 +132,7 @@ export class Cerebro {
   }
   montarNeuronios(b) {
     const k = new DataView(b).getUint32(0, true), ind = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, k))), de = 4 + k; this.celulas = []; this.quem = Array.from({ length: 8 }, () => []);
-    const mat = new THREE.ShaderMaterial({
+    const mat = new Pintura({
       uniforms: this.u,
       vertexShader: `attribute float caminho; attribute vec4 onde; attribute vec3 cima, tinta; attribute vec2 quem; uniform sampler2D brilho; varying vec3 vn, vp, vc; varying float vk, vb, vh; uniform float sobre, dentro;
         void main(){ vec3 Y=normalize(cima), X=normalize(cross(Y,abs(Y.y)>.9?vec3(1.,0.,0.):vec3(0.,1.,0.))), Z=cross(X,Y); float c=cos(quem.y), s=sin(quem.y); mat3 R=mat3(X*c+Z*s,Y,Z*c-X*s);
@@ -135,7 +140,7 @@ export class Cerebro {
           vn=normalMatrix*(R*normal); vp=-m.xyz; vc=tinta; vk=caminho; vb=texelFetch(brilho,ivec2(int(quem.x+.5),0),0).r; vh=abs(quem.x-sobre)<.5?1.:0.; gl_Position=projectionMatrix*m; }`,
       fragmentShader: `uniform float dentro; varying vec3 vn, vp, vc; varying float vk, vb, vh;
         void main(){ vec3 N=normalize(vn), V=normalize(vp); float z=length(vp), f=pow(1.-max(dot(N,V),0.),2.2), d=max(dot(N,normalize(vec3(-.4,.8,.45))),0.);
-          float idade=-log(max(vb,1e-4))*.385, frente=exp(-pow((vk-idade*1.5)*7.,2.))*step(.02,vb);                      // a carga sai do corpo e corre até as pontas
+          float idade=-log(max(vb,1e-4))*.385, dv=(vk-idade*1.5)*7., frente=exp(-dv*dv)*step(.02,vb);                      // a carga sai do corpo e corre até as pontas
           vec3 c=mix(vec3(.95,.48,.16),vc,.55), o=c*(.07+.26*d)+c*f*.80+vec3(1.,.28,.48)*f*f*.34+vec3(1.,.55,.2)*.10*(1.-vk); o*=mix(1.2,.60,vk);
           o+=vec3(1.,.82,.42)*(frente*1.5+vb*vb*.65*(1.-vk)+vh*.55); o*=exp(-z*1.9)*1.65; gl_FragColor=vec4(o+vec3(.051,.039,.02)*(1.-exp(-z*1.9)),1.); }`,
     });
@@ -182,7 +187,7 @@ export class Cerebro {
     u.nasce.value = calmo ? 1 : chegar(u.nasce.value, this.topoTela < this.a * .6 ? 1 : 0, 2, dt); u.aceso.value = chegar(u.aceso.value, this.fixo ? .8 : 0, 3, dt);
     // o plano de luz passa de frente para trás e troca a carne por vidro; atrás dele as fibras crescem
     u.corte.value = mistura(1.85, -1.95, suave(p, .13, .30)); u.cresce.value = Math.max(suave(p, .13, .29), this.raio > 2 ? 1 : 0); const dentro = u.dentro.value = suave(p, .49, .56) * (1 - suave(p, .76, .81));
-    const quer = !toque && !calmo && p < .15 && cursor.ativo && cursor.mexeu && this.topoTela < 5 ? this.a * .15 : 0; this.raio = chegar(this.raio, quer, quer ? 7 : 11, dt); u.lente.value.set((cursor.sx * .5 + .5) * this.l * nit, (cursor.sy * .5 + .5) * this.a * nit, this.raio > 2 ? this.raio * nit : 0);
+    const quer = !toque && !calmo && p < .15 && cursor.ativo && cursor.mexeu && this.topoTela < 5 ? this.a * .15 : 0; this.raio = chegar(this.raio, quer, quer ? 7 : 11, dt); u.lente.value.set((cursor.sx * .5 + .5) * this.l * nit, (cursor.sy * .5 + .5) * this.A * nit, this.raio > 2 ? this.raio * nit : 0);
     this.casca.visible = u.corte.value > -1.9; this.vidro.visible = u.corte.value < 1.8 || this.raio > 2; this.fibras.visible = this.pontos.visible = this.impulsos.visible = u.cresce.value > .01;
     let k = 0; while (k < T.length - 2 && p > T[k + 1][0]) k++;
     const s = (k + suave(p, T[k][0], T[k + 1][0]) * .35 + entre((p - T[k][0]) / (T[k + 1][0] - T[k][0])) * .65) / (T.length - 1), o = this.caminho.getPoint(s), m = this.alvos.getPoint(s);
@@ -190,7 +195,7 @@ export class Cerebro {
     this.olho.lerp(o, 1 - Math.exp(-7 * dt)); this.mira.lerp(m, 1 - Math.exp(-7 * dt));
     const c = this.camera, folga = mistura(.12, .022, dentro); c.position.copy(this.olho); c.lookAt(this.mira); c.translateX(cursor.sx * folga); c.translateY(cursor.sy * folga * .75);
     // o texto fica de um lado e o cérebro do outro
-    const des = alto ? 0 : suave(p, .77, .86) * .21 - (1 - suave(p, .44, .54)) * .17, desY = alto ? mistura(.09, .2, suave(p, .77, .86)) * (1 - dentro) : 0; c.setViewOffset(this.l, this.a, des * this.l, desY * this.a, this.l, this.a);
+    const des = alto ? 0 : suave(p, .77, .86) * .21 - (1 - suave(p, .44, .54)) * .17, desY = alto ? mistura(.09, .2, suave(p, .77, .86)) * (1 - dentro) : 0; c.setViewOffset(this.l, this.a, des * this.l, desY * this.a, this.l, this.A);
     c.updateMatrixWorld(); const M = new THREE.Matrix4().multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); vetor(nucleo().sinais_matriz(), 16).set(M.elements);
     if (cursor.mexeu && cursor.ativo && this.topoTela < 5 && p > .3) { const i = nucleo().sinais_perto(cursor.x, cursor.y, this.l / this.a, .06); if (i !== this.sobre && i >= 0) nucleo().impulsos_estimular(i, 1.4); this.sobre = i; } else this.sobre = -1;
     u.sobre.value = this.sobre; this.animo = calmo ? 0 : this.fixo ? .12 : mistura(.34, .6, dentro);
@@ -208,14 +213,14 @@ export class Cerebro {
       else if (dentro > .05) {
         const c = this.olho, cand = []; for (let i = 0; i < this.n; i++) { if (!this.nomes[i] || this.grau[i] < 18) continue; const d = Math.hypot(this.pos[i * 3] - c.x, this.pos[i * 3 + 1] - c.y, this.pos[i * 3 + 2] - c.z); if (d > .14 && d < .95) cand.push([d / Math.pow(this.grau[i], .25), i]); }
         const v = new THREE.Vector4(), usados = []; cand.sort((a, b) => a[0] - b[0]);
-        for (const [, i] of cand) { v.set(this.pos[i * 3], this.pos[i * 3 + 1], this.pos[i * 3 + 2], 1).applyMatrix4(M); if (v.w < .1) continue; const x = v.x / v.w, y = v.y / v.w; if (Math.abs(x) > .9 || Math.abs(y) > .82 || (x < .05 && y < .02) || (this.l < this.a * .9 && y < -.25) || (x > .3 && y > .8) || usados.some(([a, b]) => Math.abs(a - x) < .26 && Math.abs(b - y) < .10)) continue; usados.push([x, y]); lista.push(i); if (lista.length >= this.rotulos.length - 1) break; }
+        for (const [, i] of cand) { v.set(this.pos[i * 3], this.pos[i * 3 + 1], this.pos[i * 3 + 2], 1).applyMatrix4(M); if (v.w < .1) continue; const x = v.x / v.w, y = v.y / v.w; if (Math.abs(x) > .9 || Math.abs(y) > .82 || (x < .05 && y < .02) || (this.l < this.a * .9 && y < -.25) || (x > .3 && y > .8) || usados.some(([a, b]) => Math.abs(a - x) < (this.l < this.a * .9 ? 1.2 : .26) && Math.abs(b - y) < .10)) continue; usados.push([x, y]); lista.push(i); if (lista.length >= this.rotulos.length - 1) break; }
       }
       const fica = new Set(lista); for (const r of this.rotulos.slice(1)) if (!fica.has(r.i)) { r.i = -1; r.s.style.opacity = 0; } else fica.delete(r.i);
-      for (const i of fica) { const r = this.rotulos.slice(1).find((x) => x.i < 0); if (r) { r.i = i; r.s.textContent = this.nomes[i]; r.s.classList.toggle('forte', !!this.fixo); } }
+      for (const i of fica) { const r = this.rotulos.slice(1).find((x) => x.i < 0); if (r) { r.i = i; r.s.textContent = this.nomes[i]; r.s.classList.toggle('forte', !!this.fixo); r.larg = r.s.offsetWidth; } }
     }
-    const h = this.rotulos[0]; if (h.i !== this.sobre) { h.i = this.sobre; h.s.textContent = h.i < 0 ? '' : this.nomes[h.i] || 'nota interna'; h.s.classList.add('forte'); }
+    const h = this.rotulos[0]; if (h.i !== this.sobre) { h.i = this.sobre; h.s.textContent = h.i < 0 ? '' : this.nomes[h.i] || 'nota interna'; h.s.classList.add('forte'); h.larg = h.s.offsetWidth; }
     const v = new THREE.Vector4(), postos = [];
-    for (const r of this.rotulos) { if (r.i < 0) { r.s.style.opacity = 0; continue; } v.set(this.pos[r.i * 3], this.pos[r.i * 3 + 1], this.pos[r.i * 3 + 2], 1).applyMatrix4(M); const ok = v.w > .06; r.s.style.opacity = ok ? (r === h || this.fixo ? 1 : entre((v.w - .06) * 9) * entre((1.05 - v.w) * 3) * dentro) : 0; const X = Math.min(((v.x / v.w) * .5 + .5) * this.l + 12, this.l - r.s.offsetWidth - 8); let Y = (.5 - (v.y / v.w) * .5) * this.a - 10; if (this.fixo) { while (postos.some(([a, b]) => Math.abs(a - X) < 210 && Math.abs(b - Y) < 27)) Y += 7; postos.push([X, Y]); } r.s.style.transform = `translate3d(${X}px,${Y}px,0)`; }
+    for (const r of this.rotulos) { if (r.i < 0) { r.s.style.opacity = 0; continue; } v.set(this.pos[r.i * 3], this.pos[r.i * 3 + 1], this.pos[r.i * 3 + 2], 1).applyMatrix4(M); const ok = v.w > .06; r.s.style.opacity = ok ? (r === h || this.fixo ? 1 : entre((v.w - .06) * 9) * entre((1.05 - v.w) * 3) * dentro) : 0; const X = Math.min(((v.x / v.w) * .5 + .5) * this.l + 12, this.l - r.larg - 8); let Y = (.5 - (v.y / v.w) * .5) * this.A - 10; if (this.fixo) { while (postos.some(([a, b]) => Math.abs(a - X) < 210 && Math.abs(b - Y) < 27)) Y += 7; postos.push([X, Y]); } r.s.style.transform = `translate3d(${X}px,${Y}px,0)`; }
   }
   trocou(v) { this.camada.style.visibility = v ? 'visible' : 'hidden'; }
 }

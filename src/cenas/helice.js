@@ -1,7 +1,7 @@
 // Trabalhos: as telas giram em volta de um cacho gigante, como degraus de uma escada em caracol.
 import * as THREE from 'three';
-import { ESTUDIO, MOLA, tiraDeTubo, textura } from '../gl.js';
-import { calmo, chegar, cursor, entre, leve, mistura, rgb } from '../util.js';
+import { Pintura, ESTUDIO, MOLA, tiraDeTubo, textura } from '../gl.js';
+import { tela, calmo, chegar, cursor, entre, leve, mistura, rgb } from '../util.js';
 
 const ANG = 1.35, DESCE = 3.5, R = 4.6;
 export class Helice {
@@ -11,7 +11,7 @@ export class Helice {
     this.cores = trabalhos.map((x) => new THREE.Color(x.fundo));
     const arco = new THREE.PlaneGeometry(1, 1, 40, 12);
     trabalhos.forEach((tr, i) => {
-      const m = new THREE.Mesh(arco, new THREE.ShaderMaterial({
+      const m = new THREE.Mesh(arco, new Pintura({
         side: THREE.DoubleSide, transparent: true,
         uniforms: { a: { value: null }, b: { value: null }, mist: { value: 0 }, r: { value: R }, arco: { value: 1.18 }, alt: { value: 3.05 }, torce: { value: 0 }, vel: { value: 0 }, foco: { value: 0 }, passa: { value: 0 }, cor: { value: rgb(tr.cor) }, asp: { value: 1 }, t: { value: 0 } },
         vertexShader: `uniform float r, arco, alt, torce, vel, foco, passa, t; varying vec2 u; varying vec3 n, v;
@@ -42,7 +42,7 @@ export class Helice {
     // o cacho do meio
     const tira = tiraDeTubo(leve ? 520 : 760, leve ? 14 : 20), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(tira.pos, 3)); g.setIndex(tira.idx);
     this.alturaTotal = (trabalhos.length - 1) * DESCE + 22;
-    this.coluna = new THREE.Mesh(g, new THREE.ShaderMaterial({
+    this.coluna = new THREE.Mesh(g, new Pintura({
       uniforms: { alto: { value: this.alturaTotal }, giro: { value: 0 }, aperta: { value: 0 }, cor: { value: new THREE.Color() }, fundo: { value: this.fundo } },
       vertexShader: `${MOLA} uniform float alto, giro, aperta; varying vec3 vn, vp; varying float vo, vy;
         void main(){ float s=position.x; vec3 P=vec3(0.,11.-s*alto,0.), T=vec3(0.,-1.,0.); float v = alto/2.15; vec3 pos,nor;
@@ -69,7 +69,7 @@ export class Helice {
   // retângulo do cartão ativo na tela, para a passagem até a página do trabalho
   retangulo() {
     const c = this.camera, v = new THREE.Vector3(), m = this.cartoes[Math.max(0, this.ativo)], u = m.material.uniforms, xs = [], ys = [];
-    for (const sx of [-.5, 0, .5]) for (const sy of [-.5, .5]) { const q = sx * u.arco.value; v.set(Math.sin(q) * R, sy * u.alt.value, Math.cos(q) * R).applyMatrix4(m.matrixWorld).project(c); xs.push((v.x * .5 + .5) * innerWidth); ys.push((.5 - v.y * .5) * innerHeight); }
+    for (const sx of [-.5, 0, .5]) for (const sy of [-.5, .5]) { const q = sx * u.arco.value; v.set(Math.sin(q) * R, sy * u.alt.value, Math.cos(q) * R).applyMatrix4(m.matrixWorld).project(c); xs.push((v.x * .5 + .5) * tela.l); ys.push((.5 - v.y * .5) * tela.g); }
     return { x: Math.min(...xs), y: Math.min(...ys), l: Math.max(...xs) - Math.min(...xs), a: Math.max(...ys) - Math.min(...ys) };
   }
   trocou(v) { if (!v) this.sobre = -1; }
@@ -99,7 +99,7 @@ export class Helice {
     if (cursor.mexeu) {
       this.raio.setFromCamera(new THREE.Vector2(cursor.x, cursor.y), c);
       const r = this.visivel && this.ativo >= 0 ? this.retangulo() : null;
-      this.sobre = r && cursor.px > r.x && cursor.px < r.x + r.l && cursor.py > r.y && cursor.py < r.y + r.a && this.topoTela < 10 && this.baseTela > innerHeight - 10 ? this.ativo : -1;
+      this.sobre = r && cursor.px > r.x && cursor.px < r.x + r.l && cursor.py > r.y && cursor.py < r.y + r.a && this.topoTela < 10 && this.baseTela > tela.a - 10 ? this.ativo : -1;
     }
   }
 }

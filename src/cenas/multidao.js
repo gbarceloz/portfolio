@@ -1,5 +1,6 @@
 // Trajetória: 35 mil pontos, um para cada inscrição. Sobram 200, depois um.
 import * as THREE from 'three';
+import { Pintura } from '../gl.js';
 import { nucleo, vetor, relogioFixo } from '../nucleo.js';
 import { CORES, calmo, chegar, cursor, entre, mistura, rgb, suave } from '../util.js';
 const N = 35000;
@@ -10,9 +11,9 @@ export class Multidao {
     this.formar200(vetor(e.multidao_fim(), 600)); e.multidao_iniciar(N);
     const g = new THREE.BufferGeometry(); this.attr = new THREE.BufferAttribute(vetor(e.multidao_pontos(), N * 4), 4); this.attr.setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('ponto', this.attr); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); g.setAttribute('id', new THREE.BufferAttribute(Float32Array.from({ length: N }, (_, i) => i), 1));
-    g.setIndex([...Array(N - 1).keys()].map((i) => i + 1).concat(0)); // o ponto do Gabriel por último, na frente de todos
+    g.setIndex([...Array(N - 200).keys()].map((i) => i + 200).concat([...Array(199).keys()].map((i) => i + 1), 0)); this.g = g; this.todos = true; this.sumidos = 0; // os 200 no fim e o ponto do Gabriel por último, na frente de todos
     this.u = { px: { value: 1 }, separa: { value: 0 }, um: { value: 0 }, enche: { value: 0 }, erva: { value: rgb(CORES.erva) }, rosa: { value: rgb(CORES.rosa) }, fundo: { value: this.fundo } };
-    const m = new THREE.Points(g, new THREE.ShaderMaterial({
+    const m = new THREE.Points(g, new Pintura({
       uniforms: this.u, transparent: true, depthWrite: false,
       vertexShader: `attribute vec4 ponto; attribute float id; uniform float px, separa, um, enche; uniform vec3 erva, rosa; varying vec3 c; varying float a;
         void main(){ vec4 m=modelViewMatrix*vec4(ponto.xyz,1.); float e=step(id,199.5), eu=step(id,.5);
@@ -39,7 +40,10 @@ export class Multidao {
     c.position.set(mistura(Math.sin(t * .05) * 3, 0, k) + cursor.sx * .8, mistura(11.5, 6.2, k) + cursor.sy * .5, mistura(33, em_pe ? entre(15.7 / (this.l / this.a), 20, 37) : 25, k) - j * 4);
     c.lookAt(0, mistura(1.5, 5.4, k), 0);
     if (cursor.mexeu) { this.raio.setFromCamera(new THREE.Vector2(cursor.x, cursor.y), c); if (this.raio.ray.intersectPlane(this.chao, this.v)) { this.mx = this.v.x; this.mz = this.v.z; } else this.mx = 999; }
-    this.passo(dt); this.attr.needsUpdate = true;
+    // quando os outros já afundaram, só os 200 continuam sendo calculados e desenhados
+    this.sumidos = this.sep >= 1 ? this.sumidos + dt : 0; const todos = this.sumidos < 1.6;
+    if (todos !== this.todos) { this.todos = todos; nucleo().multidao_ativos(todos ? N : 200); this.g.setDrawRange(todos ? 0 : N - 200, todos ? N : 200); }
+    this.passo(dt); this.attr.clearUpdateRanges(); if (!todos) this.attr.addUpdateRange(0, 800); this.attr.needsUpdate = true;
     const u = this.u; u.px.value = this.a * (this.nitidez?.() || 1) * 1.45; u.separa.value = this.sep; u.um.value = this.um; u.enche.value = suave(p, .9, 1);
     this.fundo.copy(this.de).lerp(this.ate, suave(p, .975, .99));
   }

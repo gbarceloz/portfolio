@@ -1,7 +1,8 @@
 // Carrossel de um trabalho: as telas ficam num anel em volta da câmera. Longe do centro cada uma aparece no traço do projeto
 // (hexágonos, pontos, noite, gravura ou faixas) e vai ficando nítida conforme chega à frente.
 import * as THREE from 'three';
-import { arquivo, calmo, chegar, cursor, entre, rgb } from '../util.js';
+import { Pintura } from '../gl.js';
+import { tela, arquivo, calmo, chegar, cursor, entre, rgb } from '../util.js';
 import { som } from '../som.js';
 
 // favo de hexágonos: devolve o centro da célula e a distância até ele
@@ -11,16 +12,16 @@ const fila = new THREE.TextureLoader(), guardadas = new Map();
 const pegar = (u) => { if (!guardadas.has(u)) guardadas.set(u, new Promise((ok) => fila.load(arquivo(u), (t) => { t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8; ok(t); }, undefined, () => ok(null)))); return guardadas.get(u); };
 
 // adianta a primeira tela de cada trabalho, para a abertura já chegar com imagem
-export const adiantar = (trabalhos) => trabalhos.forEach((t) => pegar(`/imagens/${innerWidth / innerHeight < .9 ? 'pe' : 'grande'}/${t.quadros[0].foto}.webp`));
+export const adiantar = (trabalhos) => trabalhos.forEach((t) => pegar(`/imagens/${tela.l / tela.a < .9 ? 'pe' : 'grande'}/${t.quadros[0].foto}.webp`));
 export class Carrossel {
   constructor() {
     this.cena = new THREE.Scene(); this.fundo = new THREE.Color(); this.camera = new THREE.PerspectiveCamera(30, 1, .1, 60); this.camera.position.z = CAMERA; this.firme = true;
     this.pos = 0; this.alvo = 0; this.vel = 0; this.telas = []; this.placa = new THREE.PlaneGeometry(1, 1, 48, 1); this.escuta = () => {}; this.visto = -1;
   }
   montar(i, t, preparar) {
-    this.desmontar(); this.alto = innerWidth / innerHeight < .9; this.rolou = 0; this.t = t; this.n = t.quadros.length; this.fundo.set(t.fundo); this.pos = calmo ? 0 : -.9; this.alvo = 0; this.visto = -1; const vez = this.vez = (this.vez || 0) + 1;
+    this.desmontar(); this.alto = tela.l / tela.a < .9; this.rolou = 0; this.t = t; this.n = t.quadros.length; this.fundo.set(t.fundo); this.pos = calmo ? 0 : -.9; this.alvo = 0; this.visto = -1; const vez = this.vez = (this.vez || 0) + 1;
     this.telas = t.quadros.map((q, k) => {
-      const m = new THREE.Mesh(this.placa, new THREE.ShaderMaterial({
+      const m = new THREE.Mesh(this.placa, new Pintura({
         transparent: true, side: THREE.DoubleSide,
         uniforms: { foto: { value: vazio }, tem: { value: 0 }, af: { value: 1.6 }, ang: { value: 0 }, r: { value: R }, med: { value: new THREE.Vector2(8, 5) }, passo: { value: .7 }, vel: { value: 0 }, tipo: { value: i }, cor: { value: rgb(t.cor) }, fd: { value: rgb(t.fundo) }, t: { value: 0 }, inclina: { value: new THREE.Vector2() } },
         vertexShader: `uniform float ang, r, vel, passo; uniform vec2 med, inclina; varying vec2 u; varying float a; void main(){ u=uv; a=ang+position.x*med.x/r; float y=position.y*med.y; y*=1.+.10*vel*vel*sin((uv.x)*3.1416);
@@ -60,7 +61,7 @@ export class Carrossel {
   soltar(vx) { const d = this.pos - this.origem + entre(-vx * .18 / (this.passo * R * this.a / 10), -1.2, 1.2); this.alvo = this.origem + (Math.abs(d) > .16 ? Math.sign(d) * Math.max(1, Math.round(Math.abs(d))) : 0); this.mao = null; }
   aperto(x) { const meio = this.w / 2 * this.a / 10; return x < this.l / 2 - meio ? -1 : x > this.l / 2 + meio ? 1 : 0; }
   quadro(dt, t) {
-    this.camera.setViewOffset(this.l, this.a, 0, this.rolou, this.l, this.a); // sobe junto com a página
+    this.camera.setViewOffset(this.l, this.a, 0, this.rolou, this.l, this.A || this.a); // sobe junto com a página
     const antes = this.pos; this.pos = calmo ? this.alvo : chegar(this.pos, this.alvo, this.mao != null ? 22 : 5.2, dt); this.vel = chegar(this.vel, entre((this.pos - antes) / Math.max(dt, .004), -3, 3), 10, dt);
     const k = ((Math.round(this.pos) % this.n) + this.n) % this.n; if (k !== this.visto) { if (this.visto >= 0) som.virar(k); this.visto = k; this.escuta(k); }
     for (const m of this.telas) {

@@ -13,6 +13,12 @@ test('multidão: 200 chegam ao desenho e sobra um', async () => {
   for (let i = 0; i < 200; i++) assert.ok(Math.hypot(p[i * 4] - i * .1, p[i * 4 + 1] - 5) < .05); let vivos = 0; for (let i = 0; i < 35000; i++) if (p[i * 4 + 3] > .05) vivos++; assert.equal(vivos, 200);
 });
 
+test('multidão: com só os 200 ativos, o resto fica parado e volta quando é chamado', async () => {
+  const e = await novo(); e.multidao_iniciar(35000); const p = f32(e, e.multidao_pontos(), 140000), anda = (n) => { for (let i = 0; i < n; i++) e.multidao_passo(1 / 60, 0, 0, 0, 999, 999, 0); };
+  anda(60); e.multidao_ativos(200); const antes = p.slice(); anda(30); assert.deepEqual(p.slice(800), antes.slice(800)); assert.notDeepEqual(p.slice(0, 800), antes.slice(0, 800));
+  e.multidao_ativos(35000); anda(30); assert.notDeepEqual(p.slice(800), antes.slice(800)); assert.ok(p.every(Number.isFinite));
+});
+
 test('sinais: alcança as mesmas notas que uma busca em largura no grafo da Fina', async () => {
   const e = await novo(), b = arq('../public/modelos/fina.bin'), n = b.readUInt32LE(0), m = b.readUInt32LE(4); assert.deepEqual([n, m], [1160, 29327]);
   const pos = f32(e, e.sinais_pos(), n * 3), l = u16(e, e.sinais_pontas(), m * 2); for (let i = 0; i < n * 3; i++) pos[i] = b.readInt16LE(8 + i * 2) / 1e4; const viz = Array.from({ length: n }, () => []);

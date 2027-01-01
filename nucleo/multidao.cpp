@@ -7,13 +7,13 @@ static float casa[GENTE * 3];        // lugar na multidão
 static float fim[ESCOLHIDOS * 3];    // lugar na roda dos 200
 static float acaso[GENTE];
 static float t = 0;
-static int n = 0;
+static int n = 0, ativos = 0;
 
 EXPORTA(multidao_pontos) float *multidao_pontos() { return p; }
 EXPORTA(multidao_fim) float *multidao_fim() { return fim; }
 
 EXPORTA(multidao_iniciar) void multidao_iniciar(int quantos) {
-  n = quantos < GENTE ? quantos : GENTE;
+  n = ativos = quantos < GENTE ? quantos : GENTE;
   Sorte s = {2026u};
   for (int i = 0; i < n; i++) {
     // girassol: espalha sem buracos nem fileiras. Os escolhidos ficam sorteados no meio dos outros.
@@ -29,11 +29,14 @@ EXPORTA(multidao_iniciar) void multidao_iniciar(int quantos) {
   }
 }
 
+// quantos continuam sendo calculados: os escolhidos são sempre os primeiros
+EXPORTA(multidao_ativos) void multidao_ativos(int q) { ativos = q < n ? q : n; }
+
 // separa 0..1: os outros afundam; roda 0..1: os 200 sobem; um 0..1: sobra um
 EXPORTA(multidao_passo) void multidao_passo(float dt, float separa, float roda, float um, float mx, float mz, float forca) {
   t += dt;
   float amortece = 1 - 5.5f * dt;
-  for (int i = 0; i < n; i++) {
+  for (int i = 0; i < ativos; i++) {
     float *a = p + i * 4, *w = v + i * 3, *c = casa + i * 3, r = acaso[i];
     bool e = i < ESCOLHIDOS;
     float onda = seno(c[0] * 0.35f + t * 1.6f) * seno(c[2] * 0.3f - t * 1.1f);

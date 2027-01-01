@@ -1,6 +1,6 @@
 // Página de cada trabalho: abre com a passagem do projeto, mostra as telas num carrossel 3D e tem endereço próprio (/trabalho/nome).
 import { GALERIA, TRABALHOS } from './trabalhos.js';
-import { $, $$, arquivo, calmo, cursor, rgb } from './util.js';
+import { tela, $, $$, arquivo, calmo, cursor, rgb } from './util.js';
 import { observar, ima } from './texto.js';
 import { Carrossel } from './cenas/carrossel.js';
 const folha = $('.folha'), corpo = document.body; let aberta = null, foco = null, ao = {}, anel = null, tFim;
@@ -26,7 +26,7 @@ export function abrir(id, caixa, historico = true) {
   if (palco) {
     anel ||= new Carrossel(); if (!nova) palco.congelar(); const mini = ao.miniaturas?.(i) || {}; t.quadros.forEach((q) => { q.mini = mini[q.foto]; });
     anel.escuta = (k) => { $$('.quadros li', folha).forEach((l, j) => l.classList.toggle('on', j === k)); $$('.marcas button', folha).forEach((b, j) => b.setAttribute('aria-current', j === k)); };
-    anel.montar(i, t, (x) => palco.r.initTexture(x)); const q = caixa ? [(caixa.x + caixa.l / 2) / innerWidth, (caixa.y + caixa.a / 2) / innerHeight] : [.5, nova ? .5 : .9]; palco.abrir(anel, i, rgb(t.cor), ...q); gestos();
+    anel.montar(i, t, (x) => palco.r.initTexture(x)); const q = caixa ? [(caixa.x + caixa.l / 2) / tela.l, (caixa.y + caixa.a / 2) / tela.g] : [.5, nova ? .5 : .9]; palco.abrir(anel, i, rgb(t.cor), ...q); gestos();
   }
   folha.classList.remove('aberta'); folha.hidden = false; folha.getBoundingClientRect(); requestAnimationFrame(() => folha.classList.add('aberta')); corpo.classList.add('em-folha'); if (nova) ao.abriu?.();
   $('.fecha', folha).onclick = () => fechar(); $('.prox', folha).onclick = () => abrir(p.id, null);
@@ -59,4 +59,4 @@ addEventListener('keydown', (e) => {
 let ultimo = 0;
 folha.addEventListener('scroll', () => { const y = folha.scrollTop; if (anel) anel.rolou = y; if (Math.abs(y - ultimo) > 6) { folha.classList.toggle('desce', y > ultimo && y > 80); ultimo = y; } }, { passive: true });
 export const estaAberta = () => !!aberta;
-export const escondida = () => aberta && folha.scrollTop > innerHeight * .98; // o carrossel já saiu da tela
+export const escondida = () => aberta && folha.scrollTop > tela.a * .98; // o carrossel já saiu da tela
