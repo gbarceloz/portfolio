@@ -1,9 +1,10 @@
 // Ponte com o C++ (public/nucleo/nucleo.wasm). A física anda em passos fixos de 1/120 s, seja qual for a tela.
+import { arquivo } from './util.js';
 export const PASSO = 1 / 120;
 let e = null;
 
 export async function carregarNucleo() {
-  const r = await fetch('/nucleo/nucleo.wasm');
+  const r = await fetch(arquivo('/nucleo/nucleo.wasm'));
   const { instance } = await WebAssembly.instantiate(await r.arrayBuffer(), {});
   e = instance.exports;
   return e;

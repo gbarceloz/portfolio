@@ -1,3 +1,5 @@
+/* global __VERSAO__ */
+export const arquivo = (u) => `${u}?v=${__VERSAO__}`;
 export const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const toque = matchMedia('(hover: none)').matches;
 export const leve = toque || innerWidth < 800 || (navigator.hardwareConcurrency || 8) <= 4;

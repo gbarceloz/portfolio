@@ -1,5 +1,5 @@
 // Certificados: saem de um maço, viram para a pessoa e inclinam com o cursor. Os três links foram conferidos no site de quem emitiu.
-import { $, $$, calmo, chegar, cursor, entre, mistura, suave, toque } from './util.js';
+import { $, $$, arquivo, calmo, chegar, cursor, entre, mistura, suave, toque } from './util.js';
 const CERT = [
   ['cert-caldeira', 1280, 873, 'Programação Java', 'Geração Caldeira, Instituto Caldeira. 220 horas, dezembro de 2026.'],
   ['cert-ml', 958, 763, 'Machine Learning Specialization', 'DeepLearning.AI e Stanford Online, três cursos. Agosto de 2026.', 'https://coursera.org/verify/specialization/84SBXXHGM8W0'],
@@ -8,7 +8,7 @@ const CERT = [
 ];
 export class Certificados {
   constructor(el) {
-    this.el = el; $('.mesa', el).innerHTML = CERT.map(([f, l, a, n]) => `<figure class="cert" style="--asp:${l}/${a}"><img src="/imagens/${f}.webp" width="${l}" height="${a}" alt="Certificado: ${n}" loading="lazy" draggable="false"></figure>`).join('');
+    this.el = el; $('.mesa', el).innerHTML = CERT.map(([f, l, a, n]) => `<figure class="cert" style="--asp:${l}/${a}"><img src="${arquivo(`/imagens/${f}.webp`)}" width="${l}" height="${a}" alt="Certificado: ${n}" loading="lazy" draggable="false"></figure>`).join('');
     $('.lista-cert', el).innerHTML = CERT.map(([, , , n, d, u]) => `<li><h3>${n}</h3><div><p>${d}${u ? `<br><a class="link" href="${u}" target="_blank" rel="noopener">Conferir o certificado</a>` : ''}</p></div></li>`).join('');
     this.c = $$('.cert', el); this.li = $$('.lista-cert li', el); this.s = this.c.map(() => ({ rx: 0, ry: 0, z: 0 })); this.ativo = -1; this.pos = -1;
   }

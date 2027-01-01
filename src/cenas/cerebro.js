@@ -1,7 +1,7 @@
 // Fina: o grafo verdadeiro do Segundo Cérebro. 1.160 notas e 29.327 ligações; o pulso percorre os caminhos reais, calculado em C++.
 import * as THREE from 'three';
 import { nucleo, vetor, curtos } from '../nucleo.js';
-import { calmo, chegar, cursor, entre, leve, mistura, rgb, suave } from '../util.js';
+import { arquivo, calmo, chegar, cursor, entre, leve, mistura, rgb, suave } from '../util.js';
 import { som } from '../som.js';
 
 const AREAS = ['#ffd9a0', '#ffc81e', '#ff8a3c', '#ffe27a', '#ff6b4a', '#f7931a', '#7ad7c4', '#ff9ec7', '#8fb4ff', '#b7e36a', '#ffb300', '#b79bff', '#6fd0ff', '#d9d2bd', '#ff7fb0', '#ffd0e4'];
@@ -15,7 +15,7 @@ export class Cerebro {
     this.camera = new THREE.PerspectiveCamera(42, 1, .05, 60); this.relogio = 0; this.ult = -9; this.sobre = -1; this.olho = new THREE.Vector3(...TOMADAS[0][1]); this.mira = new THREE.Vector3();
   }
   async carregar() {
-    const [bin, meta] = await Promise.all([fetch('/modelos/fina.bin').then((r) => r.arrayBuffer()), fetch('/modelos/fina.json').then((r) => r.json())]);
+    const [bin, meta] = await Promise.all([fetch(arquivo('/modelos/fina.bin')).then((r) => r.arrayBuffer()), fetch(arquivo('/modelos/fina.json')).then((r) => r.json())]);
     const v = new DataView(bin), n = v.getUint32(0, true), m = v.getUint32(4, true), e = nucleo();
     const q = new Int16Array(bin, 8, n * 3), grau = new Uint16Array(bin, 8 + n * 6, n), lig = new Uint16Array(bin.slice(8 + n * 8), 0, m * 2);
     Object.assign(this, { n, m, nomes: meta.nomes, grau });

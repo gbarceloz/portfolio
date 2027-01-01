@@ -150,7 +150,7 @@ h1,h2,h3{font-weight:800;font-stretch:112%;line-height:1;letter-spacing:-.03em;t
 .contato .fixo{touch-action:pan-y}body.pegando{cursor:grabbing;user-select:none}
 
 /* página de um trabalho */
-.folha{position:fixed;inset:0;z-index:40;background:var(--f);color:#fff;overflow:auto;overscroll-behavior:contain;clip-path:inset(var(--t) var(--d) var(--b) var(--e) round 24px);transition:clip-path .95s var(--desliza)}
+.folha{position:fixed;inset:0;z-index:40;background:var(--f);color:#fff;overflow:auto;scrollbar-width:none;overscroll-behavior:contain;clip-path:inset(var(--t) var(--d) var(--b) var(--e) round 24px);transition:clip-path .95s var(--desliza)}
 .folha[hidden]{display:none}.folha.aberta{clip-path:inset(0 0 0 0 round 0)}
 .folha .fecha{position:sticky;top:clamp(14px,2vw,26px);margin:clamp(14px,2vw,26px) var(--lado) -70px auto;z-index:5;background:var(--c);color:var(--tinta);display:flex}
 .folha .alto{padding:15vh var(--lado) 0;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:28px clamp(28px,6vw,100px);align-items:end}

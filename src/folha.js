@@ -1,10 +1,10 @@
 // Página de cada trabalho: nasce do cartão 3D, tem endereço próprio (/trabalho/nome) e fecha de volta para ele.
 import { TRABALHOS } from './trabalhos.js';
-import { $, $$, calmo } from './util.js';
+import { $, $$, arquivo, calmo } from './util.js';
 import { observar } from './texto.js';
 const folha = $('.folha'); let aberta = null, foco = null, ao = {};
 export const prepararFolha = (x) => { ao = x; };
-const img = (f, alt) => `<img src="/imagens/${f}.webp" alt="${alt}" loading="lazy">`;
+const img = (f, alt) => `<img src="${arquivo(`/imagens/${f}.webp`)}" alt="${alt}" loading="lazy">`;
 
 export function abrir(id, caixa, historico = true) {
   const i = TRABALHOS.findIndex((t) => t.id === id); if (i < 0) return false; const t = TRABALHOS[i], p = TRABALHOS[(i + 1) % TRABALHOS.length], outras = t.telas.slice(1);

@@ -2,14 +2,14 @@
 import * as THREE from 'three';
 import { nucleo, vetor, relogioFixo } from '../nucleo.js';
 import { ESTUDIO } from '../gl.js';
-import { CORES, calmo, cursor, entre, rgb } from '../util.js';
+import { CORES, arquivo, calmo, cursor, entre, rgb } from '../util.js';
 import { montarLetreiro } from '../letreiro.js';
 import { som } from '../som.js';
 const CORPO = [CORES.tinta, CORES.rosa, CORES.tinta, CORES.violeta, CORES.papel, CORES.tinta, CORES.rosa, CORES.tinta, CORES.violeta];
 export class Letras {
   constructor(el) { this.el = el; this.cena = new THREE.Scene(); this.fundo = new THREE.Color(CORES.erva); this.camera = new THREE.PerspectiveCamera(30, 1, .1, 60); this.camera.position.z = 18.66; this.malhas = []; this.caiu = false; this.passo = relogioFixo((dt) => nucleo().letras_passo(dt, 0, -17)); }
   async carregar() {
-    const b = await fetch('/modelos/letras.bin').then((r) => r.arrayBuffer()), n = new DataView(b).getUint32(0, true); this.indice = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)));
+    const b = await fetch(arquivo('/modelos/letras.bin')).then((r) => r.arrayBuffer()), n = new DataView(b).getUint32(0, true); this.indice = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)));
     this.indice.forEach((d, i) => {
       let o = 4 + n + d.de; const v = new THREE.InterleavedBuffer(new Float32Array(b.slice(o, o + d.v * 24)), 6); o += d.v * 24; d.bolas = new Float32Array(b.slice(o, o + d.b * 12)); o += d.b * 12;
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.InterleavedBufferAttribute(v, 3, 0)); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(v, 3, 3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.slice(o, o + d.t * 2)), 1));

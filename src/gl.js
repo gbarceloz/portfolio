@@ -1,6 +1,6 @@
 // Trechos de GLSL usados por mais de uma cena.
 import * as THREE from 'three';
-import { CORES, rgb } from './util.js';
+import { CORES, arquivo, rgb } from './util.js';
 THREE.ColorManagement.enabled = false;
 export const v3 = (h) => new THREE.Vector3(...rgb(h));
 const g = (h) => `vec3(${rgb(h).map((x) => x.toFixed(4)).join(',')})`;
@@ -45,4 +45,4 @@ export function tiraDeTubo(ao_longo, em_volta) {
 }
 
 const fila = new THREE.TextureLoader();
-export const textura = (url) => new Promise((ok) => fila.load(url, (t) => { t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8; ok(t); }, undefined, () => ok(new THREE.Texture())));
+export const textura = (url) => new Promise((ok) => fila.load(arquivo(url), (t) => { t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8; ok(t); }, undefined, () => ok(new THREE.Texture())));
