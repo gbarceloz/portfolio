@@ -91,9 +91,9 @@ export class Cerebro {
           r=fract(id*.61803); float seda=.30+.55*sqrt(max(0.,1.-tl*tl))+.9*pow(sqrt(max(0.,1.-th*th)),22.);
           float ponta=min(s,1.-s)*2., comprido=no(id,${PONTOS - 1}).w; a=seda*(.35+1.1*r*r)*smoothstep(0.,.10,cresce*1.15-ponta)*mix(1.,mix(1.,.30,smoothstep(.0,.8,ponta)),smoothstep(.8,2.6,comprido));
           c=mix(mix(c1,c2,s),abs(T.zyx)*vec3(1.,.72,.55)+vec3(.15,.05,0.),.20); q=mix(chega.x,chega.y,s); z=-m.z; gl_Position=projectionMatrix*m; }`,
-      fragmentShader: `uniform float t, aceso, dentro, nasce, px; varying vec3 c; varying float q, z, a, r;
+      fragmentShader: `uniform float t, aceso, dentro, nasce, px, asp; varying vec3 c; varying float q, z, a, r;
         void main(){ float d=t-q, onda=d<0.?0.:exp(-d*4.5)*.95+exp(-d*1.0)*.14; float longe=mix(smoothstep(8.5,3.2,z),exp(-z*1.5)*2.4,dentro);
-          float base=${leve ? '.135' : '.072'}*a*longe*smoothstep(.03,.30,z)*mix(1.,.34,aceso)*nasce*clamp(px/780.,.35,2.2); gl_FragColor=vec4(c*base+vec3(1.,.80,.34)*onda*min(1.,longe+.35),1.); }`,
+          float base=${leve ? '.135' : '.072'}*a*longe*smoothstep(.03,.30,z)*mix(1.,.34,aceso)*nasce*clamp(px/780.,.3,2.2)*mix(min(1.,asp/1.35),1.,dentro); gl_FragColor=vec4(c*base+vec3(1.,.80,.34)*onda*min(1.,longe+.35),1.); }`,
     }));
     this.fibras.frustumCulled = false; this.fibras.renderOrder = 1; this.cena.add(this.fibras);
   }
