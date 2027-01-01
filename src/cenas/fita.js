@@ -34,7 +34,7 @@ export class Fita {
   redimensionar(l, a) {
     this.l = l; this.a = a; const h = this.altura || a * 3;
     Object.assign(this.camera, { left: 0, right: l, top: 0, bottom: -a }); this.camera.updateProjectionMatrix();
-    const c = new THREE.CatmullRomCurve3(this.trilha(l < 800).map(([x, y, z]) => new THREE.Vector3(x * l, -y * h, (z || 0) * l)), false, 'centripetal'); c.arcLengthDivisions = 900;
+    const c = new THREE.CatmullRomCurve3(this.trilha(l / a < .9, h).map(([x, y, z]) => new THREE.Vector3(x * l, -y * h, (z || 0) * l)), false, 'centripetal'); c.arcLengthDivisions = 900;
     const comp = c.getLength(), e = this.g.getAttribute('eixo'), r = this.g.getAttribute('rumo'), P = [], T = [];
     for (let i = 0; i <= this.segs; i++) { P.push(c.getPointAt(i / this.segs)); T.push(c.getTangentAt(i / this.segs)); }
     const w = this.tira.pos.length / 3 / (this.segs + 1);

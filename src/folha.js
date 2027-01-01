@@ -22,7 +22,7 @@ export function abrir(id, caixa, historico = true) {
     </div>
     <div class="resto"><dl>${t.fatos.map(([a, b]) => `<div data-surge><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
     <button class="prox" type="button"><span>Próximo trabalho</span><strong>${p.nome}</strong></button></div>`;
-  folha.scrollTop = 0; observar(folha); $$('.seta', folha).forEach((b) => ima(b));
+  folha.scrollTop = 0; ultimo = 0; folha.classList.remove('desce'); observar(folha); $$('.seta', folha).forEach((b) => ima(b));
   if (palco) {
     anel ||= new Carrossel(); if (!nova) palco.congelar(); const mini = ao.miniaturas?.(i) || {}; t.quadros.forEach((q) => { q.mini = mini[q.foto]; });
     anel.escuta = (k) => { $$('.quadros li', folha).forEach((l, j) => l.classList.toggle('on', j === k)); $$('.marcas button', folha).forEach((b, j) => b.setAttribute('aria-current', j === k)); };
@@ -56,6 +56,7 @@ addEventListener('keydown', (e) => {
   if (!aberta) return; if (e.key === 'Escape') fechar(); if (anel && e.key === 'ArrowRight') anel.virar(1); if (anel && e.key === 'ArrowLeft') anel.virar(-1);
   if (e.key === 'Tab') { const xs = $$('a,button', folha), a = xs[0], b = xs.at(-1); if (e.shiftKey && document.activeElement === a) { b.focus(); e.preventDefault(); } else if (!e.shiftKey && document.activeElement === b) { a.focus(); e.preventDefault(); } }
 });
-folha.addEventListener('scroll', () => { if (anel) anel.rolou = folha.scrollTop; }, { passive: true });
+let ultimo = 0;
+folha.addEventListener('scroll', () => { const y = folha.scrollTop; if (anel) anel.rolou = y; if (Math.abs(y - ultimo) > 6) { folha.classList.toggle('desce', y > ultimo && y > 80); ultimo = y; } }, { passive: true });
 export const estaAberta = () => !!aberta;
 export const escondida = () => aberta && folha.scrollTop > innerHeight * .98; // o carrossel já saiu da tela

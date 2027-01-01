@@ -62,7 +62,8 @@ export class Helice {
   redimensionar(l, a) {
     this.asp = l / a; const c = this.camera; c.aspect = this.asp; c.fov = 36; c.updateProjectionMatrix();
     this.pequeno = this.asp < .9;
-    this.recuo = this.pequeno ? 20 : 12.2; this.desvio = this.pequeno ? 0 : -1.65; this.subida = this.pequeno ? -1.5 : 0;
+    // em pé, a câmera se afasta o bastante para a tela do projeto caber inteira na largura
+    this.recuo = this.pequeno ? Math.max(14.5, 3.9 + 2.56 / (.325 * this.asp * .88)) : 12.2; this.desvio = this.pequeno ? 0 : -1.65; this.subida = this.pequeno ? -this.recuo * .325 * .25 : 0;
     for (const m of this.cartoes) { const u = m.material.uniforms; u.asp.value = (u.arco.value * R) / u.alt.value; }
   }
   // retângulo do cartão ativo na tela, para a passagem até a página do trabalho

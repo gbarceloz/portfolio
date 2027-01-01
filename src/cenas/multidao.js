@@ -36,11 +36,11 @@ export class Multidao {
   quadro(dt, t) {
     const p = this.p, c = this.camera; this.sep = suave(p, .2, .42); this.roda = suave(p, .32, .56); this.um = suave(p, .66, .82);
     const k = suave(p, .18, .55), j = suave(p, .64, .84), em_pe = this.l / this.a < .9;
-    c.position.set(mistura(Math.sin(t * .05) * 3, 0, k) + cursor.sx * .8, mistura(11.5, 6.2, k) + cursor.sy * .5, mistura(33, em_pe ? 34 : 25, k) - j * 4);
+    c.position.set(mistura(Math.sin(t * .05) * 3, 0, k) + cursor.sx * .8, mistura(11.5, 6.2, k) + cursor.sy * .5, mistura(33, em_pe ? entre(15.7 / (this.l / this.a), 20, 37) : 25, k) - j * 4);
     c.lookAt(0, mistura(1.5, 5.4, k), 0);
     if (cursor.mexeu) { this.raio.setFromCamera(new THREE.Vector2(cursor.x, cursor.y), c); if (this.raio.ray.intersectPlane(this.chao, this.v)) { this.mx = this.v.x; this.mz = this.v.z; } else this.mx = 999; }
     this.passo(dt); this.attr.needsUpdate = true;
-    const u = this.u; u.px.value = this.a * (this.nitidez?.() || 1) * 1.45; u.separa.value = this.sep; u.um.value = this.um; u.enche.value = suave(p, .88, .985);
+    const u = this.u; u.px.value = this.a * (this.nitidez?.() || 1) * 1.45; u.separa.value = this.sep; u.um.value = this.um; u.enche.value = suave(p, .9, 1);
     this.fundo.copy(this.de).lerp(this.ate, suave(p, .975, .99));
   }
 }

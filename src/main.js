@@ -83,7 +83,7 @@ function legenda(f) { if (f === faseLeg) return; faseLeg = f; leg.classList.add(
 const els = Object.fromEntries(['oficio', 'fina', 'trajetoria', 'formatura', 'certificados', 'sobre', 'trabalhos'].map((i) => [i, $('#' + i)]));
 
 function presos(dt, vel) {
-  const estreito = innerWidth < 800 || innerWidth / innerHeight < .9;
+  const estreito = innerWidth / innerHeight < .9;
   let s = prog(els.oficio);
   if (s.r.top < innerHeight * 2.5) filme.carregar();
   if (s.dentro) {
@@ -98,10 +98,11 @@ function presos(dt, vel) {
   }
   s = prog(els.trajetoria);
   if (s.dentro) {
-    const p = s.p, a = suave(p, .2, .42), b = suave(p, .66, .80); const n = a < 1 ? Math.round(35000 * Math.pow(200 / 35000, a)) : Math.round(200 * Math.pow(1 / 200, b)); num.textContent = n.toLocaleString('pt-BR'); legenda(p < .27 ? 0 : p < .74 ? 1 : 2);
+    const p = s.p, a = suave(p, .2, .42), b = suave(p, .66, .80); const n = a < 1 ? Math.round(35000 * Math.pow(200 / 35000, a)) : Math.round(200 * Math.pow(1 / 200, b)); num.textContent = n.toLocaleString('pt-BR'); legenda(p < .40 ? 0 : p < .72 ? 1 : 2);
     const some = suave(p, .86, .93); num.parentElement.style.opacity = 1 - some;
     // quando os pontos desenham o 200, o número sai da frente
-    const fora = suave(p, .44, .52) * (1 - suave(p, .66, .74)); num.style.transform = `translateY(${-fora * 24}px)`; num.style.opacity = 1 - fora; leg.style.translate = `0 ${-fora * num.offsetHeight}px`;
+    const fora = suave(p, .44, .52) * (1 - suave(p, .76, .84)); const apaga = Math.min(1, fora * 2), sobe = Math.max(0, fora * 2 - 1); // primeiro some o número, só depois a frase ocupa o lugar
+    num.style.transform = `translateY(${-apaga * 24}px)`; num.style.opacity = 1 - apaga; leg.style.translate = `0 ${-sobe * num.offsetHeight}px`;
   }
   s = prog(els.formatura);
   if (s.dentro) { const d = trilho.scrollWidth - innerWidth; trilho.style.transform = `translate3d(${-s.p * d}px,0,0) skewX(${calmo ? 0 : entre(vel * .0012, -5, 5)}deg)`; }
@@ -112,11 +113,14 @@ function presos(dt, vel) {
 }
 
 /* laço único, no ritmo da tela */
+const topo = $('.topo'); let recolhido = false;
 let antes = performance.now(), yAntes = scrollY, vel = 0, dx = innerWidth / 2, dy = innerHeight / 2; const medidas = { quadros: 0, soma: 0, pior: 0 }; window.portfolio = { medidas, C, irPara: (id) => irPara($('#' + id), true), get palco() { return palco; } };
 function laco(agora) {
   requestAnimationFrame(laco); const cru = (agora - antes) / 1000, dt = Math.min(cru, .05); antes = agora; if (escondida()) return;
   lenis?.raf(agora); atualizarCursor(dt); const y = scrollY; vel = chegar(vel, (y - yAntes) / Math.max(cru, .001), 12, dt); yAntes = y;
   if (!(palco?.abre >= 1)) { tons(); presos(dt, vel); } palco?.desenhar(y, vel, dt, agora / 1000); palco?.vigiar(cru); elasticos.forEach((f) => !menu.hidden && f(dt));
+  // no toque, o topo se recolhe ao descer e volta ao subir
+  if (toque) { if (y < innerHeight * .6 || vel < -60) recolhido = false; else if (vel > 60 && menu.hidden) recolhido = true; topo.classList.toggle('recolhe', recolhido); }
   const on = !toque && C.helice?.sobre >= 0 && menu.hidden && !estaAberta(); dica.classList.toggle('on', on); corpo.style.cursor = on ? 'pointer' : ''; dx = chegar(dx, cursor.px, 14, dt); dy = chegar(dy, cursor.py, 14, dt); dica.style.transform = `translate3d(${dx}px,${dy}px,0)`;
   medidas.quadros++; medidas.soma += cru; if (medidas.quadros > 5) medidas.pior = Math.max(medidas.pior, cru);
 }
@@ -137,6 +141,12 @@ function abrirPagina() {
   if (ancora.length > 1 && !destinoInicial) irPara(document.getElementById(ancora.slice(1)), true); if (destinoInicial) { irPara($(destinoInicial === 'fina' ? '#fina' : '#trabalhos'), true); if (!abrir(destinoInicial, null, false)) history.replaceState({}, '', '/'); }
   setTimeout(() => entrada.remove(), 2200); if (palco) setTimeout(() => adiantar(TRABALHOS), 2500);
 }
+// em tela em pé a mola contorna o texto: entra entre o título e a foto, passa por trás dela e sai depois do último parágrafo
+function trilhaEmPe(h) {
+  const fim = (q) => { const e = $(q); let y = 0; for (let x = e; x && x !== els.sobre; x = x.offsetParent) y += x.offsetTop; return [y / h, (y + e.offsetHeight) / h]; };
+  const [, t] = fim('.sobre .grande'), [a, b] = fim('.foto-viva'), [, x] = fim('.sobre-texto'), v = a - t, f = b - a;
+  return [[1.25, t + v * .18], [.86, t + v * .36, -.1], [.42, t + v * .62, -.1], [.04, a + f * .10, -.3], [.12, a + f * .5, -.4], [.7, a + f * .62, -.4], [1.02, a + f * .80, -.3], [1.22, b + (x - b) * .3, -.2], [1.2, b + (x - b) * .8, -.2], [.9, x + (1 - x) * .42, -.1], [.4, x + (1 - x) * .55, -.1], [-.25, x + (1 - x) * .8]];
+}
 async function comecar() {
   requestAnimationFrame(contador); marcar(12);
   try {
@@ -144,8 +154,8 @@ async function comecar() {
     // se o aparelho derrubar o 3D e não devolver, a página segue com cores chapadas e fotos
     let queda; $('#tela').addEventListener('webglcontextlost', () => { queda = setTimeout(() => { corpo.classList.add('sem-3d'); tons(); }, 2500); }); $('#tela').addEventListener('webglcontextrestored', () => { clearTimeout(queda); corpo.classList.remove('sem-3d'); });
     C.abertura = palco.juntar(new Abertura($('#inicio')));
-    C.fita = palco.juntar(new Fita(els.sobre, (fino) => fino
-      ? [[1.15, .03], [.75, .07, -.2], [.5, .30, -.3], [-.05, .38, -.2], [.25, .50, -.3], [1.02, .57, -.2], [1.16, .74, -.2], [.92, .935, -.2], [.4, .95, -.2], [-.2, .985]]
+    C.fita = palco.juntar(new Fita(els.sobre, (fino, h) => fino
+      ? trilhaEmPe(h)
       : [[1.10, .02], [.95, .09, -.1], [.92, .24, -.2], [.94, .36, -.3], [.62, .455, -.3], [.20, .43, -.2], [.06, .56, -.2], [.10, .76, -.3], [.24, .90, -.3], [.52, .945, -.2], [.84, .925, -.1], [1.12, .985]]));
     C.oficio = palco.juntar(new Liso(els.oficio, CORES.papel)); C.helice = palco.juntar(new Helice(els.trabalhos, GALERIA)); C.cerebro = palco.juntar(new Cerebro(els.fina, $('.rotulos'))); C.multidao = palco.juntar(new Multidao(els.trajetoria));
     C.formatura = palco.juntar(new Liso(els.formatura, CORES.rosa)); C.certificados = palco.juntar(new Liso(els.certificados, CORES.papel)); C.letras = palco.juntar(new Letras($('#contato')));

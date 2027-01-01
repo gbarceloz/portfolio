@@ -17,10 +17,10 @@ export class Abertura {
     this.texto.generateMipmaps = false; this.texto.minFilter = THREE.LinearFilter;
     this.painel = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
       transparent: true, depthWrite: false,
-      uniforms: { foto: { value: this.retrato }, roupa: { value: this.roupa }, texto: { value: this.texto }, caixa: { value: new THREE.Vector4() }, erva: { value: v3(CORES.erva) }, tinta: { value: v3(CORES.tinta) }, entra: { value: 0 }, desce: { value: 0 }, move: { value: new THREE.Vector2() } },
+      uniforms: { foto: { value: this.retrato }, roupa: { value: this.roupa }, texto: { value: this.texto }, caixa: { value: new THREE.Vector4() }, erva: { value: v3(CORES.erva) }, tinta: { value: v3(CORES.tinta) }, atras: { value: 0 }, entra: { value: 0 }, desce: { value: 0 }, move: { value: new THREE.Vector2() } },
       vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
       // o nome troca de cor sozinho: escuro sobre o fundo claro, claro sobre a roupa escura
-      fragmentShader: `varying vec2 u; uniform sampler2D foto, roupa, texto; uniform vec4 caixa; uniform vec3 erva, tinta; uniform float entra, desce; uniform vec2 move;
+      fragmentShader: `varying vec2 u; uniform sampler2D foto, roupa, texto; uniform vec4 caixa; uniform vec3 erva, tinta; uniform float entra, desce, atras; uniform vec2 move;
         void main(){
           vec2 q = (u-caixa.xy-move-vec2(0.,(1.-entra)*-.35))/caixa.zw;
           vec4 f = vec4(0.);
@@ -35,7 +35,8 @@ export class Abertura {
           float t = w.y>1.?0.:texture2D(texto,w).a*step(.001,atraso);
           vec3 c = f.rgb; float al = f.a;
           vec3 ct = mix(tinta,erva,esc);
-          c = mix(c,ct,t); al = max(al,t);
+          if(atras>.5){ c = mix(tinta,f.rgb,f.a); al = max(f.a,t); } // em pé, o retrato fica na frente do nome
+          else { c = mix(c,ct,t); al = max(al,t); }
           if(al<.01) discard;
           gl_FragColor = vec4(c,al);
         }`,
@@ -46,22 +47,25 @@ export class Abertura {
     if (!l) return; this.l = l; this.a = a; const asp = l / a, em_pe = asp < .9, m = 5 * asp; this.camera.aspect = asp; this.camera.updateProjectionMatrix();
     if (!this.painel) return;
     this.painel.scale.set(m * 2, 10, 1);
-    const alt = em_pe ? Math.min(.83, 1.28 * asp * (840 / 740)) : .93, larg = (alt * 10 * 740 / 840) / (m * 2);
-    this.painel.material.uniforms.caixa.value.set(.5 - larg * .47, 0, larg, alt);
     // o nome em duas linhas, na largura da tela
     const px = Math.min(devicePixelRatio || 1, 2), c = this.letreiro, k = c.getContext('2d');
     c.width = Math.min(4096, l * px); c.height = c.width / asp; k.clearRect(0, 0, c.width, c.height);
     const W = c.width * (em_pe ? .92 : .945), linhas = ['Gabriel', 'Barcelos'];
     k.fontStretch = 'expanded'; k.textBaseline = 'alphabetic'; k.fillStyle = '#000';
-    let y = c.height * (em_pe ? .875 : .925);
-    for (const s of linhas.reverse()) {
+    let y = c.height * .925, fimNome = 0;
+    for (const s of em_pe ? linhas : linhas.reverse()) {
       k.font = '900 200px "Mona Sans Variable"'; try { k.letterSpacing = '-6px'; } catch {}
       const med = k.measureText(s), tam = Math.min(200 * W / (med.actualBoundingBoxRight + med.actualBoundingBoxLeft), c.height * .31, em_pe ? 1e9 : 200 * c.width * .735 / (k.measureText('Barcelos').width));
       k.font = `900 ${tam}px "Mona Sans Variable"`; try { k.letterSpacing = `${-tam * .03}px`; } catch {}
+      if (em_pe) y = fimNome = fimNome ? fimNome + tam * .80 : c.height * (l < 600 ? 84 : 112) / a + tam * .74;
       const n = k.measureText(s), larguraTexto = n.actualBoundingBoxRight + n.actualBoundingBoxLeft;
       const x0 = s === 'Barcelos' ? (c.width + W) / 2 - larguraTexto : (c.width - W) / 2;
       k.fillText(s, x0 + n.actualBoundingBoxLeft, y); y -= tam * .76;
     }
+    // o retrato: em pé, nasce atrás da faixa da apresentação e sobe até encostar no nome
+    const faixa = em_pe ? (this.el.querySelector('.papel').offsetHeight - 30) / a : 0, livre = 1 - fimNome / c.height - faixa, cabe = 1.34 * asp * (840 / 740);
+    const alt = em_pe ? Math.min(livre + .042, cabe) : .93, larg = (alt * 10 * 740 / 840) / (m * 2), u = this.painel.material.uniforms;
+    u.atras.value = +em_pe; u.caixa.value.set(.5 - larg * (em_pe ? .53 : .47), faixa, larg, alt);
     this.texto.dispose(); this.texto.needsUpdate = true;
   }
   entrar() { this.entrou = true; }
