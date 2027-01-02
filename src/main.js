@@ -18,6 +18,7 @@ import { abrir, escondida, estaAberta, fechar, prepararFolha } from './folha.js'
 import { contar, elastico, ima, observar } from './texto.js';
 import { som } from './som.js';
 import { tela, medirTela, $, $$, CORES, atualizarCursor, calmo, chegar, cursor, entre, faixa, suave, toque } from './util.js';
+import { visitas } from './visitas.js';
 
 const corpo = document.body, entrada = $('.entrada'), raiz = document.documentElement;
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -163,7 +164,7 @@ async function tocarNaCapa() {
 function abrirPagina() {
   if (aberto) return; aberto = true; corpo.classList.remove('carregando'); entrada.classList.add('abre'); corpo.classList.add('pronta'); posicoes(); palco?.medir(); lenis?.start(); C.abertura?.entrar(); observar();
   if (ancora.length > 1 && !destinoInicial) irPara(document.getElementById(ancora.slice(1)), true); if (destinoInicial) { irPara($(destinoInicial === 'fina' ? '#fina' : '#trabalhos'), true); if (!abrir(destinoInicial, null, false)) history.replaceState({}, '', '/'); }
-  setTimeout(() => entrada.remove(), 2200); if (palco) setTimeout(() => adiantar(TRABALHOS), 2500);
+  setTimeout(() => entrada.remove(), 2200); visitas(); if (palco) setTimeout(() => adiantar(TRABALHOS), 2500);
 }
 // em tela em pé a mola contorna o texto: entra entre o título e a foto, passa por trás dela e sai depois do último parágrafo
 function trilhaEmPe(h) {

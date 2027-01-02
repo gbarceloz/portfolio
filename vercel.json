@@ -1,6 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
+  "regions": ["gru1"],
+  "crons": [{ "path": "/api/visitas", "schedule": "17 9 * * *" }],
   "rewrites": [{ "source": "/trabalho/:nome", "destination": "/index.html" }],
   "headers": [
     {
