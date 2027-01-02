@@ -26,7 +26,7 @@ export const TRABALHOS = [
     ],
   },
   {
-    id: 'orbita', nome: 'Órbita', fundo: '#0b1238', cor: '#ffb98a', claro: true, url: 'https://orbita-nine-orcin.vercel.app', rotuloUrl: 'Abrir o site', codigo: 'https://github.com/gbarceloz/orbita',
+    id: 'orbita', nome: 'Órbita', fundo: '#0b1238', cor: '#ffb98a', claro: true, url: 'https://orbita-nine-orcin.vercel.app', rotuloUrl: 'Abrir o site',
     linha: 'Diz quando a Estação Espacial vai passar no céu da sua cidade. Os satélites que aparecem são reais.',
     telas: ['orbita-1', 'orbita-2', 'orbita-3', 'orbita-4'],
     fatos: [['Cena', 'Three.js'], ['Física', '7 camadas em C++, com WebAssembly'], ['Dados', 'CelesTrak, IBGE, GeoNames, Open-Meteo'], ['Servidor', 'Não tem, o site é estático']],
@@ -38,7 +38,7 @@ export const TRABALHOS = [
     ],
   },
   {
-    id: 'rio-voador', nome: 'Rio Voador', fundo: '#5a0d22', cor: '#ff9b4d', claro: true, url: 'https://rio-voador.vercel.app', rotuloUrl: 'Abrir o site', codigo: 'https://github.com/gbarceloz/rio-voador',
+    id: 'rio-voador', nome: 'Rio Voador', fundo: '#5a0d22', cor: '#ff9b4d', claro: true, url: 'https://rio-voador.vercel.app', rotuloUrl: 'Abrir o site',
     linha: 'Mostra de onde veio a chuva da sua cidade, seguindo o ar pelos últimos cinco dias.',
     telas: ['rio-3', 'rio-1', 'rio-4', 'rio-5'],
     fatos: [['Vento', 'GFS, da NOAA, quatro vezes por dia'], ['Trajetos', '60 por cidade, cinco dias pra trás'], ['Física', '6 camadas em C++, com WebAssembly'], ['Erro da conta', '19 km de mediana em três dias']],

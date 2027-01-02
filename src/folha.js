@@ -18,7 +18,7 @@ export function abrir(id, caixa, historico = true) {
       <div class="anel" role="group" aria-roledescription="carrossel" aria-label="Telas de ${t.nome}"></div>
       <div class="legenda"><ol class="quadros">${t.quadros.map((q, k) => `<li class="${k ? '' : 'on'}"><img src="${arquivo(`/imagens/grande/${q.foto}.webp`)}" alt="" loading="lazy"><h3>${q.titulo}</h3><p>${q.texto}</p></li>`).join('')}</ol>
         <div class="comando"><div class="setas"><button class="bot seta" type="button" data-vira="-1" aria-label="Tela anterior">${SETA(-1)}</button><div class="marcas">${t.quadros.map((q, k) => `<button type="button" data-vai="${k}" aria-label="Tela ${k + 1}: ${q.titulo}" aria-current="${!k}"></button>`).join('')}</div><button class="bot seta" type="button" data-vira="1" aria-label="Próxima tela">${SETA(1)}</button></div>
-        <div class="idas"><a class="bot" href="${t.url}" target="_blank" rel="noopener">${t.rotuloUrl}</a>${t.codigo ? `<a class="link" href="${t.codigo}" target="_blank" rel="noopener">Ver o código</a>` : ''}</div></div></div>
+        <div class="idas"><a class="bot" href="${t.url}" target="_blank" rel="noopener">${t.rotuloUrl}</a></div></div></div>
     </div>
     <div class="resto"><dl>${t.fatos.map(([a, b]) => `<div data-surge><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
     <button class="prox" type="button"><span>Próximo trabalho</span><strong>${p.nome}</strong></button></div>`;
