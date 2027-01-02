@@ -266,7 +266,8 @@ h1,h2,h3{font-weight:800;font-stretch:112%;line-height:1;letter-spacing:-.03em;t
 
 /* sem WebGL: a página continua inteira, com cores chapadas */
 .sem-3d #tela,.sem-3d .mola{display:none}.sem-3d .inicio{background:var(--erva);height:100vh}.sem-3d .sem3d{display:block;position:absolute;bottom:0;left:50%;translate:-50% 0;height:80%;width:auto}
-.sem-3d .inicio h1{position:absolute!important;width:auto;height:auto;clip-path:none;left:var(--lado);top:16vh;font-size:12vw}
+.sem-3d .inicio h1{position:absolute!important;width:auto;height:auto;clip-path:none;left:var(--lado);top:16vh;font-size:10.6vw}
+@media(max-aspect-ratio:9/10){.sem-3d .inicio h1{top:88px;font-size:19vw;line-height:.9;white-space:normal;max-width:calc(100vw - 2*var(--lado))}.sem-3d .sem3d{height:auto;width:min(112vw,66svh);max-width:none;bottom:calc(var(--barra) + 80px)}}
 .sem-3d :is(.sobre,.oficio,.certificados){background:var(--papel)}.sem-3d .trabalhos{background:#15120a}.sem-3d .fina{background:#0d0a05}.sem-3d .trajetoria{background:var(--violeta)}.sem-3d .formatura{background:var(--rosa)}.sem-3d .contato{background:var(--erva)}
 
 .sem-3d .folha{background:var(--f)}.sem-3d .vitrine{height:auto;padding:110px var(--lado) 0}.sem-3d .vitrine h2{position:static;margin-bottom:24px}.sem-3d :is(.anel,.setas){display:none}.sem-3d .legenda{position:static;grid-template-columns:minmax(0,1fr)}.sem-3d .quadros{display:flex;gap:24px;overflow-x:auto;scroll-snap-type:x mandatory}.sem-3d .quadros li{visibility:visible;flex:0 0 min(86%,900px);scroll-snap-align:start;max-width:none}.sem-3d .quadros :is(h3,p){opacity:1;transform:none}.sem-3d .quadros img{display:block;width:100%;border-radius:16px;margin-bottom:18px}
