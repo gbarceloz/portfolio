@@ -1,7 +1,7 @@
 // Trabalhos: as telas giram em volta de um cacho gigante, como degraus de uma escada em caracol.
 import * as THREE from 'three';
 import { Pintura, ESTUDIO, MOLA, tiraDeTubo, textura } from '../gl.js';
-import { tela, calmo, chegar, cursor, entre, leve, mistura, rgb } from '../util.js';
+import { tela, toque, calmo, chegar, cursor, entre, leve, mistura, rgb } from '../util.js';
 
 const ANG = 1.35, DESCE = 3.5, R = 4.6;
 export class Helice {
@@ -30,7 +30,7 @@ export class Helice {
             vec2 w = (u-.5)/(1.06+.05*passa)+.5; if(!gl_FrontFacing) w.x = 1.-w.x;
             // troca de tela em cortina de faixas
             float f = smoothstep(0.,1.,clamp(mist*1.6-.6*fract(floor(u.x*9.)*.37)-.0,0.,1.));
-            vec3 c = mix(texture2D(a,w+vec2(0.,f*.12)).rgb, texture2D(b,w-vec2(0.,(1.-f)*.12)).rgb, step(1.-f,u.y));
+            vec3 c = mix(texture2D(a,w+vec2(0.,f*.12),-.5).rgb, texture2D(b,w-vec2(0.,(1.-f)*.12),-.5).rgb, step(1.-f,u.y));
             vec3 N = normalize(n)*(gl_FrontFacing?1.:-1.);
             c += estudio(reflect(-normalize(v),N))*.10;
             if(gl_FrontFacing) c *= mix(.42,1.,foco); else c = mix(cor*.5,c*.35,.45);
@@ -40,7 +40,7 @@ export class Helice {
       m.userData = { i, fotos: [], qual: 0, troca: 0 }; this.cena.add(m); this.cartoes.push(m);
     });
     // o cacho do meio
-    const tira = tiraDeTubo(leve ? 520 : 760, leve ? 14 : 20), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(tira.pos, 3)); g.setIndex(tira.idx);
+    const tira = tiraDeTubo(leve ? 900 : 1100, leve ? 22 : 28), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(tira.pos, 3)); g.setIndex(tira.idx);
     this.alturaTotal = (trabalhos.length - 1) * DESCE + 22;
     this.coluna = new THREE.Mesh(g, new Pintura({
       uniforms: { alto: { value: this.alturaTotal }, giro: { value: 0 }, aperta: { value: 0 }, cor: { value: new THREE.Color() }, fundo: { value: this.fundo } },
@@ -73,11 +73,13 @@ export class Helice {
     return { x: Math.min(...xs), y: Math.min(...ys), l: Math.max(...xs) - Math.min(...xs), a: Math.max(...ys) - Math.min(...ys) };
   }
   trocou(v) { if (!v) this.sobre = -1; }
-  quadro(dt, t) {
+  quadro(dt, t, vel = 0) {
     const n = this.trabalhos.length, bruto = this.p * (n - .4) - .3, k = Math.round(entre(bruto, 0, n - 1));
     // patamar: cada trabalho segura um pouco antes de girar para o próximo
-    const f = bruto - Math.floor(bruto), alvo = bruto < 0 ? bruto : Math.floor(bruto) + (f < .5 ? .5 * Math.pow(f * 2, 2.6) : 1 - .5 * Math.pow((1 - f) * 2, 2.6));
-    const antes = this.pos; this.pos = calmo ? k : chegar(this.pos, alvo, 9, dt); this.vel = chegar(this.vel, entre((this.pos - antes) / Math.max(dt, .004) * .5, -1.4, 1.4), 7, dt);
+    const f = bruto - Math.floor(bruto), meio = bruto <= 0 ? 0 : bruto >= n - 1 ? n - 1 : Math.floor(bruto) + (f < .5 ? .5 * Math.pow(f * 2, 3.4) : 1 - .5 * Math.pow((1 - f) * 2, 3.4));
+    // no toque, quando a rolagem para, o projeto da vez termina de chegar ao centro
+    this.parou = Math.abs(vel) < 12 ? (this.parou || 0) + dt : 0; const alvo = toque && this.parou > .16 ? k : meio;
+    const antes = this.pos; this.pos = calmo ? k : chegar(this.pos, alvo, toque && this.parou > .16 ? 5 : 9, dt); this.vel = chegar(this.vel, entre((this.pos - antes) / Math.max(dt, .004) * .5, -1.4, 1.4), 7, dt);
     if (k !== this.ativo) { this.ativo = k; this.escuta(k); }
     const i = entre(Math.floor(this.pos), 0, n - 2), q = entre(this.pos - i);
     this.fundo.copy(this.cores[i]).lerp(this.cores[i + 1], q);

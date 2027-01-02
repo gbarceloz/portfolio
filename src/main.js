@@ -59,7 +59,11 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { a
 const elasticos = $$('nav a', menu).map(elastico);
 $$('.bot,.som').forEach((b) => ima(b));
 const botSom = $('.som'), rotularSom = (l) => { botSom.setAttribute('aria-pressed', l); $('.so', botSom).textContent = l ? 'Parar a música' : 'Tocar música'; };
-botSom.onclick = async () => { const vai = !som.ligado; rotularSom(vai); botSom.classList.toggle('espera', vai && !som.fonte); rotularSom(await som.trocar()); botSom.classList.remove('espera'); };
+async function musica(liga, subida) {
+  rotularSom(liga); if (!liga) { som.desligar(); return; }
+  botSom.classList.toggle('espera', !som.trecho); rotularSom(await som.ligar(subida)); botSom.classList.remove('espera');
+}
+botSom.onclick = () => musica(!som.ligado);
 
 document.addEventListener('click', (e) => {
   const a = e.target.closest('a,button'); if (!a) return;
@@ -143,8 +147,18 @@ $('.repete').onclick = () => C.letras?.soltar();
 /* carga */
 let mostrado = 0, alvoConta = 0; const conta = $('.conta');
 const marcar = (x) => { alvoConta = Math.max(alvoConta, x); };
-function contador() { mostrado += (alvoConta - mostrado) * .16; const n = alvoConta >= 100 && mostrado > 99 ? 100 : Math.floor(mostrado); conta.textContent = n; entrada.style.gap = `${.06 + n * .0045}em`; if (n < 100) requestAnimationFrame(contador); else abrirPagina(); }
+function contador() { mostrado += (alvoConta - mostrado) * .16; const n = alvoConta >= 100 && mostrado > 99 ? 100 : Math.floor(mostrado); conta.textContent = n; entrada.style.gap = `${.06 + n * .0045}em`; if (n < 100) requestAnimationFrame(contador); else portao(); }
 let aberto = false;
+// A música entra junto com a foto. Navegador nenhum deixa um site fazer barulho antes do primeiro toque, então, se ele negar, a cortina espera por esse toque
+const naCapa = !destinoInicial && ancora.length < 2;
+async function portao() {
+  if (!naCapa) return abrirPagina(); if (await som.podeSozinho()) { abrirPagina(); musica(true, 1.6); return; }
+  const p = $('.portao'); p.hidden = false; entrada.classList.add('pede'); if (!toque) $('.com-musica').focus({ preventScroll: true });
+  const entrar = (com) => { if (aberto) return; clearTimeout(prazo); if (com) musica(true, 1.6); abrirPagina(); };
+  entrada.addEventListener('click', (e) => entrar(!e.target.closest('.sem-musica')));
+  // quem não tocar entra assim mesmo, e a música começa no primeiro toque
+  const prazo = setTimeout(() => { entrar(false); const sinais = ['click', 'keydown'], um = (e) => { sinais.forEach((n) => removeEventListener(n, um, true)); if (!e.target.closest?.('.som') && !som.ligado) musica(true, 1.6); }; sinais.forEach((n) => addEventListener(n, um, true)); }, 9000);
+}
 function abrirPagina() {
   if (aberto) return; aberto = true; corpo.classList.remove('carregando'); entrada.classList.add('abre'); corpo.classList.add('pronta'); posicoes(); palco?.medir(); lenis?.start(); C.abertura?.entrar(); observar();
   if (ancora.length > 1 && !destinoInicial) irPara(document.getElementById(ancora.slice(1)), true); if (destinoInicial) { irPara($(destinoInicial === 'fina' ? '#fina' : '#trabalhos'), true); if (!abrir(destinoInicial, null, false)) history.replaceState({}, '', '/'); }
@@ -170,7 +184,7 @@ async function comecar() {
     C.formatura = palco.juntar(new Liso(els.formatura, CORES.rosa)); C.certificados = palco.juntar(new Liso(els.certificados, CORES.papel)); C.letras = palco.juntar(new Letras($('#contato')));
     for (const c of [C.cerebro, C.multidao]) c.nitidez = () => palco.nitidezDe(c); C.letras.sobraEmbaixo = () => $('#contato footer').offsetHeight;
     C.helice.escuta = (k) => fichas.forEach((f, i) => { f.style.setProperty('--dir', i > k ? 1 : -1); f.classList.toggle('on', i === k); });
-    marcar(50); let feito = 0; const um = (p) => p.catch((e) => console.warn(e)).then(() => marcar(50 + ++feito * 16));
+    marcar(50); if (naCapa) som.preparar().catch(() => {}); let feito = 0; const um = (p) => p.catch((e) => console.warn(e)).then(() => marcar(50 + ++feito * 16));
     await um(C.abertura.carregar()); posicoes(); palco.medir(); requestAnimationFrame(laco); await Promise.all([um(C.helice.carregar()), um(C.cerebro.carregar())]);
     for (const c of palco.capitulos) await palco.aquecer(c);
     C.letras.carregar().then(() => palco.aquecer(C.letras)); // pode chegar depois: está no fim da página

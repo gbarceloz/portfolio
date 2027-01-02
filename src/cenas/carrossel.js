@@ -2,7 +2,7 @@
 // (hexágonos, pontos, noite, gravura ou faixas) e vai ficando nítida conforme chega à frente.
 import * as THREE from 'three';
 import { Pintura } from '../gl.js';
-import { tela, arquivo, calmo, chegar, cursor, entre, rgb } from '../util.js';
+import { tela, toque, arquivo, calmo, chegar, cursor, entre, rgb } from '../util.js';
 
 // favo de hexágonos: devolve o centro da célula e a distância até ele
 export const FAVO = `vec3 favo(vec2 p){ const vec2 s=vec2(1.,1.7320508); vec4 c=floor(vec4(p,p-vec2(.5,1.))/s.xyxy)+.5; vec4 h=vec4(p-c.xy*s,p-(c.zw+.5)*s); vec2 a=dot(h.xy,h.xy)<dot(h.zw,h.zw)?h.xy:h.zw, q=abs(a); return vec3(p-a,max(dot(q,s*.5),q.x)); }`;
@@ -30,7 +30,7 @@ export class Carrossel {
           float lu(vec3 c){ return dot(c,vec3(.3,.59,.11)); }
           void main(){ vec2 p=(u-.5)*med; float d=caixa(p,med*.5,.16), al=smoothstep(.012,-.012,d); if(al<.01) discard;
             float e=smoothstep(.44,.80,abs(a/passo))*.999+min(.0,0.); e=max(e,1.-tem); float v=clamp(abs(vel)*.5,0.,1.)*.018; vec3 c; vec2 w=u;
-            if(e<.002) c=vec3(texture2D(foto,w+vec2(v,0.)).r,texture2D(foto,w).g,texture2D(foto,w-vec2(v,0.)).b);
+            if(e<.002) c=v<.0002?texture2D(foto,w,-.5).rgb:vec3(texture2D(foto,w+vec2(v,0.)).r,texture2D(foto,w).g,texture2D(foto,w-vec2(v,0.)).b);
             else if(tipo==0){ float s=mix(.06,.34,e); vec3 h=favo(p/s); vec2 o=(h.xy*s)/med+.5; c=textureLod(foto,mix(w,o,smoothstep(.0,.25,e)),e*4.).rgb; float l=lu(c); c=mix(c,mix(fd,cor,smoothstep(.02,.75,l)),e*.85); c*=1.-.75*e*smoothstep(.40,.49,h.z); }
             else if(tipo==1){ float s=.15; vec2 g=p/s, o=(floor(g)+.5)*s/med+.5; c=texture2D(foto,w).rgb; float l=lu(textureLod(foto,o,3.).rgb), r=length(fract(g)-.5), b=smoothstep(.06,-.06,r-.12-.42*sqrt(l)); c=mix(c,mix(fd*.7,mix(cor,vec3(1.,.92,.7),l),b),e); }
             else if(tipo==2){ c=textureLod(foto,w,e*2.).rgb; float l=lu(c), tr=fract(sin(dot(floor(gl_FragCoord.xy/2.),vec2(12.9898,78.233)))*43758.5); vec3 n=mix(vec3(.03,.06,.22),vec3(.35,.48,.95),l*.8)+cor*smoothstep(.55,.95,l)*step(.35,tr); c=mix(c,n*(.8+.2*sin(p.y*42.)),e); }
@@ -50,6 +50,11 @@ export class Carrossel {
     // altura da tela em unidades: 10. Em pé, a foto é em pé também.
     let h = this.alto ? 4.7 : 5.5, w = this.alto ? h * .7357 : h * 16 / 9; const max = 10 * asp * (this.alto ? .74 : .62); if (w > max) { h *= max / w; w = max; }
     this.w = w; this.h = h; this.sobe = this.alto ? .72 : .42; this.passo = (w + (this.alto ? .28 : .55)) / R; for (const m of this.telas) { m.material.uniforms.med.value.set(w, h); m.material.uniforms.passo.value = this.passo; m.position.y = this.sobe; }
+  }
+  // parado: devolve uma assinatura do que está na tela; se ela não mudou, não há o que desenhar de novo. Com cursor a cena sempre se mexe
+  repouso() {
+    if (!toque || this.mao != null || Math.abs(this.pos - this.alvo) > .0006 || Math.abs(this.vel) > .003 || this.telas.some((m) => m.visible && m.material.uniforms.tem.value < 1)) return null;
+    return `${this.vez} ${this.alvo} ${this.rolou} ${this.telas.map((m) => m.material.uniforms.foto.value.id)}`;
   }
   // gestos
   ir(k) { this.alvo = k; }

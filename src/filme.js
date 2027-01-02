@@ -2,9 +2,9 @@
 import { arquivo, calmo, chegar, leve, toque } from './util.js';
 const TOTAL = 120;
 // Uma imagem aberta ocupa 4 MB. Por isso os arquivos ficam guardados fechados e só se abrem os que estão perto do quadro atual.
-const CHAVE = 8, VIZINHOS = leve ? 6 : 9;
+const CHAVE = toque ? 16 : 8, VIZINHOS = leve ? 6 : 9;
 export class Filme {
-  constructor(tela) { this.t = tela; this.k = tela.getContext('2d'); this.q = []; this.b = []; this.abrindo = new Set(); this.pos = 0; this.ultimo = -1; this.passo = leve ? 2 : 1; this.opcoes = toque && innerWidth < 800 ? { resizeWidth: 800, resizeHeight: 538, resizeQuality: 'medium' } : undefined; }
+  constructor(tela) { this.t = tela; this.k = tela.getContext('2d'); this.q = []; this.b = []; this.abrindo = new Set(); this.pos = 0; this.ultimo = -1; this.passo = leve ? 2 : 1; this.opcoes = toque && innerWidth < 800 ? { resizeWidth: 1100, resizeHeight: 739, resizeQuality: 'high' } : undefined; }
   // primeiro um quadro a cada oito, depois os do meio: o filme já anda antes de tudo chegar
   async carregar() {
     if (this.comecou) return; this.comecou = true; const ordem = []; for (const s of [8, 4, 2, 1]) { if (s < this.passo) break; for (let i = 0; i < TOTAL; i += s) if (!ordem.includes(i)) ordem.push(i); } if (!ordem.includes(119)) ordem.splice(15, 0, 119);

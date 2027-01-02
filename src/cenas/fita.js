@@ -7,8 +7,8 @@ export class Fita {
   constructor(el, trilha) {
     this.el = el; this.trilha = trilha; this.cena = new THREE.Scene(); this.fundo = new THREE.Color(CORES.papel);
     this.camera = new THREE.OrthographicCamera(0, 1, 0, -1, -3000, 3000); this.ponta = 0;
-    this.segs = leve ? 1300 : 2600;
-    const tira = tiraDeTubo(this.segs, leve ? 8 : 12); this.tira = tira;
+    this.segs = leve ? 1700 : 2600;
+    const tira = tiraDeTubo(this.segs, leve ? 10 : 14); this.tira = tira;
     const g = this.g = new THREE.BufferGeometry(); const n = tira.pos.length / 3;
     g.setAttribute('position', new THREE.BufferAttribute(tira.pos, 3)); g.setIndex(tira.idx);
     g.setAttribute('eixo', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('rumo', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
