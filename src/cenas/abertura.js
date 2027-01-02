@@ -1,7 +1,7 @@
 // Abertura: o retrato e o nome, sem nada na frente. O nome sobe letra por letra na entrada e desce com a rolagem.
 import * as THREE from 'three';
 import { Pintura, textura, v3 } from '../gl.js';
-import { CORES, calmo, cursor, suave } from '../util.js';
+import { CORES, calmo, cursor, suave, toque } from '../util.js';
 
 export class Abertura {
   constructor(el) {
@@ -68,6 +68,7 @@ export class Abertura {
     u.atras.value = +em_pe; u.caixa.value.set(.5 - larg * (em_pe ? .53 : .47), faixa, larg, alt);
     this.texto.dispose(); this.texto.needsUpdate = true;
   }
+  repouso() { return toque && this.entrada >= 1; } // no toque nada se mexe depois da entrada
   entrar() { this.entrou = true; }
   quadro(dt) {
     if (this.entrou) this.entrada = calmo ? 1 : Math.min(1, this.entrada + dt / 1.9);

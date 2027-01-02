@@ -20,7 +20,8 @@ export class Palco {
     this.nitidez = this.teto;
     // no computador, as cores do cérebro podem passar do máximo e só são ajustadas no fim, sem virar branco. O resto não precisa e usa metade da memória
     const fino = !leve && this.r.extensions.has('EXT_color_buffer_float'), alvo = (f) => new THREE.WebGLRenderTarget(4, 4, { samples: leve ? 2 : 4, depthBuffer: true, type: f ? THREE.HalfFloatType : THREE.UnsignedByteType });
-    this.alvos = [alvo(), alvo(), alvo()]; this.largo = fino ? alvo(true) : null; this.abre = 0; this.aberto = false;
+    this.alvos = [alvo(), alvo(), alvo()]; this.largo = fino || leve ? alvo(fino) : null; this.corteLargo = fino ? 1 : .8; // no aparelho leve, a cena mais pesada é desenhada um pouco menor: nela tudo é brilho e quase não se nota
+    this.abre = 0; this.aberto = false;
     // o rastro só existe onde há cursor; em tela de toque ele não é calculado nem lido
     const rastro = !toque && !calmo && this.r.extensions.has('OES_texture_float_linear'); this.rastro = rastro; this.mexeu = 9;
     this.fluido = new THREE.DataTexture(vetor(nucleo().fluido_saida(), L * A * 4), L, A, THREE.RGBAFormat, THREE.FloatType);
@@ -99,10 +100,12 @@ export class Palco {
       const r = c.el.getBoundingClientRect(), altura = r.height, outro = mudou || Math.abs((c.altura || 0) - altura) > .5; c.topo = r.top + y; c.altura = altura;
       if (outro) this.ajustar(c);
     }
-    this.chapado = null;
+    this.chapado = this.parado = null;
   }
   // nitidez das cenas: muda só as imagens de trabalho, nunca a tela, então nada pisca
-  afinar() { const w = Math.round(this.l * this.nitidez), h = Math.round(this.A * this.nitidez); this.alvos.forEach((x) => x.setSize(w, h)); this.largo?.setSize(w, h); this.chapado = null; }
+  afinar() { this.parado = null; const w = Math.round(this.l * this.nitidez), h = Math.round(this.A * this.nitidez); this.alvos.forEach((x) => x.setSize(w, h)); this.largo?.setSize(Math.round(w * this.corteLargo), Math.round(h * this.corteLargo)); this.chapado = null; }
+  // tamanho do ponto, em pixels da imagem onde a cena é desenhada
+  nitidezDe(c) { return c.luz && this.largo ? this.nitidez * this.corteLargo : this.nitidez; }
   alvo(c, i) { return c.luz && this.largo ? this.largo : this.alvos[i]; }
   // sobe as imagens e compila os desenhos de cada cena durante a carga, um por vez, para nada engasgar na rolagem
   async aquecer(c) {
@@ -123,7 +126,7 @@ export class Palco {
     const ms = dt * 1000;
     if (document.hidden || ms > 120) { this.contagem = 0; return; } // aba escondida ou engasgo de carga não contam
     this.media = this.media * .95 + ms * .05;
-    if (++this.contagem < 70) return;
+    if (++this.contagem < (leve ? 45 : 70)) return;
     if (this.media > 18.6 && this.nitidez > .7) { this.falhou = this.nitidez; this.nitidez = Math.max(.7, this.nitidez * .85); this.contagem = 0; this.boa = 0; this.afinar(); }
     else if (this.media < 17.4 && this.nitidez < this.teto) {
       if (++this.boa > 900) { const sobe = Math.min(this.teto, this.nitidez * 1.12); this.boa = 0; if (!this.falhou || sobe < this.falhou * .97) { this.nitidez = sobe; this.contagem = 0; this.afinar(); } }
@@ -140,7 +143,7 @@ export class Palco {
     }
     const e = this.carrossel, U = this.fim.uniforms;
     if (e) {
-      this.chapado = null; this.abre = calmo ? +this.aberto : entre(this.abre + (this.aberto ? dt / 1.35 : -dt / .95)); const q = this.abre; U.abre.value = q >= 1 ? 1 : q * q * (3 - 2 * q) * .999;
+      if (this.aberto || this.abre > 0) this.chapado = this.parado = null; this.abre = calmo ? +this.aberto : entre(this.abre + (this.aberto ? dt / 1.35 : -dt / .95)); const q = this.abre; U.abre.value = q >= 1 ? 1 : q * q * (3 - 2 * q) * .999;
       if (q > 0) { e.quadro(dt, t); this.r.setRenderTarget(this.alvos[2]); this.r.setClearColor(e.fundo, 1); this.r.render(e.cena, e.camera); U.c.value = this.alvos[2].texture; }
       if (this.gelo && this.aberto && q < 1) { U.a.value = this.alvos[0].texture; U.linha.value = -1; U.forca.value = 0; U.t.value = t; this.r.setRenderTarget(null); this.r.render(this.cena, this.camera); return; }
       if (q >= 1) { this.gelo = false; U.t.value = t; this.r.setRenderTarget(null); this.r.render(this.cena, this.camera); return; } // a página está toda coberta
@@ -149,6 +152,8 @@ export class Palco {
     if (vis.length > 2) vis.sort((m, n) => (Math.min(this.A, n.baseTela) - Math.max(0, n.topoTela)) - (Math.min(this.A, m.baseTela) - Math.max(0, m.topoTela))).splice(2);
     vis.sort((m, n) => m.topo - n.topo);
     if (!vis.length) return;
+    // nada mudou desde o último quadro (página parada e cena em repouso): o que está na tela continua valendo
+    if (vis.length === 1 && vis[0].repouso?.() && !(e && this.abre > 0)) { const k = `${vis[0].topo} ${y}`; if (this.parado === k) { vis[0].quadro(dt, t, vel); return; } this.parado = k; } else this.parado = null;
     // capítulo de cor lisa ocupando tudo: pinta uma vez e deixa a placa descansar até algo mudar
     if (vis.length === 1 && vis[0].liso && !(e && this.abre > 0)) { const c = vis[0], h = c.fundo.getHex(); if (this.chapado !== h) { this.r.setRenderTarget(null); this.r.setClearColor(c.fundo, 1); this.r.clear(); this.chapado = h; } return; }
     this.chapado = null;

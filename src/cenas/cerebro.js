@@ -4,7 +4,6 @@ import * as THREE from 'three';
 import { Pintura } from '../gl.js';
 import { nucleo, vetor, curtos, relogioFixo } from '../nucleo.js';
 import { arquivo, calmo, chegar, cursor, entre, leve, mistura, rgb, suave, toque } from '../util.js';
-import { som } from '../som.js';
 
 const AREAS = ['#ffd9a0', '#ffc81e', '#ff8a3c', '#ffe27a', '#ff6b4a', '#f7931a', '#7ad7c4', '#ff9ec7', '#8fb4ff', '#b7e36a', '#ffb300', '#b79bff', '#6fd0ff', '#d9d2bd', '#ff7fb0', '#ffd0e4'];
 const POR_LINHA = 64, PONTOS = 16, LARGA = POR_LINHA * PONTOS, NEURONIO = .082, LONGE = .95;
@@ -32,8 +31,8 @@ export class Cerebro {
     const pos = vetor(e.sinais_pos(), n * 3), nor = vetor(e.fibras_normais(), n * 3); for (let i = 0; i < n * 3; i++) { pos[i] = q[i] / 10000; nor[i] = nn[i] / 127; }
     curtos(e.sinais_pontas(), m * 2).set(lig); new Uint8Array(e.memory.buffer, e.fibras_areas(), n).set(meta.areas); e.sinais_ligar(n, m); e.sinais_limpar();
     this.pos = pos.slice(); this.nor = nor.slice(); this.chega = new Float32Array(n).fill(1e6);
-    // em aparelho leve, uma em cada três ligações vira fibra desenhada; o caminho dos pulsos continua usando todas
-    this.f = leve ? 9000 : m; const quais = curtos(e.fibras_quais(), this.f); for (let i = 0; i < this.f; i++) quais[i] = Math.floor(i * m / this.f); this.quais = quais.slice();
+    // em aparelho leve, uma em cada quatro ligações vira fibra desenhada; o caminho dos pulsos continua usando todas
+    this.f = leve ? 7000 : m; const quais = curtos(e.fibras_quais(), this.f); for (let i = 0; i < this.f; i++) quais[i] = Math.floor(i * m / this.f); this.quais = quais.slice();
     e.fibras_tracar(n, this.f); e.impulsos_ligar(n, this.f);
     const linhas = Math.ceil(this.f / POR_LINHA), fio = new THREE.DataTexture(vetor(e.fibras_fio(), LARGA * linhas * 4).slice(), LARGA, linhas, THREE.RGBAFormat, THREE.FloatType); fio.needsUpdate = true;
     this.brilho = new THREE.DataTexture(vetor(e.impulsos_brilho(), n), n, 1, THREE.RedFormat, THREE.FloatType); this.brilho.needsUpdate = true;
@@ -98,7 +97,7 @@ export class Cerebro {
           c=mix(mix(c1,c2,s),abs(T.zyx)*vec3(1.,.72,.55)+vec3(.15,.05,0.),.20); q=mix(chega.x,chega.y,s); z=-m.z; gl_Position=projectionMatrix*m; }`,
       fragmentShader: `uniform float t, aceso, dentro, nasce, px, asp; varying vec3 c; varying float q, z, a, r;
         void main(){ float d=t-q, onda=d<0.?0.:exp(-d*4.5)*.95+exp(-d*1.0)*.14; float longe=mix(smoothstep(8.5,3.2,z),exp(-z*1.5)*2.4,dentro);
-          float base=${leve ? '.135' : '.072'}*a*longe*smoothstep(.03,.30,z)*mix(1.,.34,aceso)*nasce*clamp(px/780.,.3,2.2)*mix(min(1.,asp/1.35),1.,dentro); gl_FragColor=vec4(c*base+vec3(1.,.80,.34)*onda*min(1.,longe+.35),1.); }`,
+          float base=${leve ? '.160' : '.072'}*a*longe*smoothstep(.03,.30,z)*mix(1.,.34,aceso)*nasce*clamp(px/780.,.3,2.2)*mix(min(1.,asp/1.35),1.,dentro); gl_FragColor=vec4(c*base+vec3(1.,.80,.34)*onda*min(1.,longe+.35),1.); }`,
     }));
     this.fibras.frustumCulled = false; this.fibras.renderOrder = 1; this.cena.add(this.fibras);
   }
@@ -177,7 +176,7 @@ export class Cerebro {
     const n = e.sinais_correr(1.15, alcance), c = vetor(e.sinais_chega(), this.n), veio = curtos(e.sinais_veio(), this.n), t = this.relogio;
     for (let i = 0; i < this.n; i++) this.chega[i] = c[i] > 1e5 ? 1e6 : c[i] + t;
     for (let i = 0; i < this.f; i++) { const k = this.quais[i], a = this.lig[k * 2], b = this.lig[k * 2 + 1], ok = veio[a] === b || veio[b] === a; this.fchega[i * 2] = ok ? this.chega[a] : 1e6; this.fchega[i * 2 + 1] = ok ? this.chega[b] : 1e6; }
-    this.chegaN.needsUpdate = this.chegaF.needsUpdate = true; this.ult = t; som.pulso(); return n;
+    this.chegaN.needsUpdate = this.chegaF.needsUpdate = true; this.ult = t; return n;
   }
   apagar() { this.chega.fill(1e6); this.fchega.fill(1e6); this.chegaN.needsUpdate = this.chegaF.needsUpdate = true; }
   redimensionar(l, a) { this.l = l; this.a = a; this.camera.aspect = l / a; this.camera.fov = l / a < .9 ? 62 : 42; this.camera.updateProjectionMatrix(); }
@@ -200,14 +199,14 @@ export class Cerebro {
     if (cursor.mexeu && cursor.ativo && this.topoTela < 5 && p > .3) { const i = nucleo().sinais_perto(cursor.x, cursor.y, this.l / this.a, .06); if (i !== this.sobre && i >= 0) nucleo().impulsos_estimular(i, 1.4); this.sobre = i; } else this.sobre = -1;
     u.sobre.value = this.sobre; this.animo = calmo ? 0 : this.fixo ? .12 : mistura(.34, .6, dentro);
     if (!calmo && u.cresce.value > .01) { this.pulsar(dt); this.brilho.needsUpdate = true; this.impulsos.geometry.instanceCount = this.vivos || 0; if (this.vivos) { this.saida.clearUpdateRanges(); this.saida.addUpdateRange(0, this.vivos * 4); this.saida.needsUpdate = true; } }
-    if (dentro > .01) { if ((this.vez = (this.vez || 0) + 1) % 6 === 1) this.vizinhanca(); } else if (this.vez) { this.vez = 0; this.celulas.forEach((x) => { x.o.visible = false; }); }
+    if (dentro > .01) { if ((this.vez = (this.vez || 0) + 1) % (leve ? 12 : 6) === 1) this.vizinhanca(); } else if (this.vez) { this.vez = 0; this.celulas.forEach((x) => { x.o.visible = false; }); }
     if (!calmo && !this.fixo && this.relogio - this.ult > 3.4 && p > .3 && p < .76) this.acender([Math.floor(Math.random() * this.n)], 1.3);
     this.rotular(M, p, dentro);
   }
   rotular(M, p, dentro) {
     // escolhe as notas com nome mais perto da câmera; refaz a lista poucas vezes por segundo para não piscar
     this.conta = (this.conta || 0) + 1;
-    if (this.conta % 14 === 0 || this.fixo !== this.fixoAntes) {
+    if (this.conta % (leve ? 26 : 14) === 0 || this.fixo !== this.fixoAntes) {
       this.fixoAntes = this.fixo; let lista = [];
       if (this.fixo) lista = this.fixo.slice();
       else if (dentro > .05) {

@@ -3,7 +3,6 @@
 import * as THREE from 'three';
 import { Pintura } from '../gl.js';
 import { tela, arquivo, calmo, chegar, cursor, entre, rgb } from '../util.js';
-import { som } from '../som.js';
 
 // favo de hexágonos: devolve o centro da célula e a distância até ele
 export const FAVO = `vec3 favo(vec2 p){ const vec2 s=vec2(1.,1.7320508); vec4 c=floor(vec4(p,p-vec2(.5,1.))/s.xyxy)+.5; vec4 h=vec4(p-c.xy*s,p-(c.zw+.5)*s); vec2 a=dot(h.xy,h.xy)<dot(h.zw,h.zw)?h.xy:h.zw, q=abs(a); return vec3(p-a,max(dot(q,s*.5),q.x)); }`;
@@ -63,7 +62,7 @@ export class Carrossel {
   quadro(dt, t) {
     this.camera.setViewOffset(this.l, this.a, 0, this.rolou, this.l, this.A || this.a); // sobe junto com a página
     const antes = this.pos; this.pos = calmo ? this.alvo : chegar(this.pos, this.alvo, this.mao != null ? 22 : 5.2, dt); this.vel = chegar(this.vel, entre((this.pos - antes) / Math.max(dt, .004), -3, 3), 10, dt);
-    const k = ((Math.round(this.pos) % this.n) + this.n) % this.n; if (k !== this.visto) { if (this.visto >= 0) som.virar(k); this.visto = k; this.escuta(k); }
+    const k = ((Math.round(this.pos) % this.n) + this.n) % this.n; if (k !== this.visto) { this.visto = k; this.escuta(k); }
     for (const m of this.telas) {
       let d = ((m.userData.k - this.pos) % this.n + this.n) % this.n; if (d > this.n / 2) d -= this.n; const u = m.material.uniforms; m.visible = Math.abs(d) < 1.9;
       u.af.value = d; u.ang.value = d * this.passo; u.vel.value = calmo ? 0 : this.vel; u.t.value = t; if (u.tem.alvo) u.tem.value = calmo ? 1 : Math.min(1, u.tem.value + dt * 1.6); if (!calmo) u.inclina.value.set(cursor.sx * .9, cursor.sy * .7);

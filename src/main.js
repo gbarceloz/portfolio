@@ -58,7 +58,8 @@ botMenu.onclick = () => alternarMenu(botMenu.getAttribute('aria-expanded') !== '
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { alternarMenu(false); botMenu.focus(); } });
 const elasticos = $$('nav a', menu).map(elastico);
 $$('.bot,.som').forEach((b) => ima(b));
-$('.som').onclick = (e) => { const l = som.trocar(); e.currentTarget.setAttribute('aria-pressed', l); $('.so', e.currentTarget).textContent = l ? 'Desligar o som' : 'Ligar o som'; };
+const botSom = $('.som'), rotularSom = (l) => { botSom.setAttribute('aria-pressed', l); $('.so', botSom).textContent = l ? 'Parar a música' : 'Tocar música'; };
+botSom.onclick = async () => { const vai = !som.ligado; rotularSom(vai); botSom.classList.toggle('espera', vai && !som.fonte); rotularSom(await som.trocar()); botSom.classList.remove('espera'); };
 
 document.addEventListener('click', (e) => {
   const a = e.target.closest('a,button'); if (!a) return;
@@ -122,7 +123,7 @@ function presos(dt, vel) {
 
 /* laço único, no ritmo da tela */
 const topo = $('.topo'); let recolhido = false;
-let antes = performance.now(), yAntes = scrollY, vel = 0, dx = innerWidth / 2, dy = tela.a / 2; const medidas = { quadros: 0, soma: 0, pior: 0 }; window.portfolio = { medidas, C, irPara: (id) => irPara($('#' + id), true), get palco() { return palco; } };
+let antes = performance.now(), yAntes = scrollY, vel = 0, dx = innerWidth / 2, dy = tela.a / 2; const medidas = { quadros: 0, soma: 0, pior: 0 }; window.portfolio = { medidas, C, som, irPara: (id) => irPara($('#' + id), true), get palco() { return palco; } };
 function laco(agora) {
   requestAnimationFrame(laco); const cru = (agora - antes) / 1000, dt = Math.min(cru, .05); antes = agora; if (escondida()) return;
   lenis?.raf(agora); atualizarCursor(dt); const y = scrollY; vel = chegar(vel, (y - yAntes) / Math.max(cru, .001), 12, dt); yAntes = y;
@@ -167,7 +168,7 @@ async function comecar() {
       : [[1.10, .02], [.95, .09, -.1], [.92, .24, -.2], [.94, .36, -.3], [.62, .455, -.3], [.20, .43, -.2], [.06, .56, -.2], [.10, .76, -.3], [.24, .90, -.3], [.52, .945, -.2], [.84, .925, -.1], [1.12, .985]]));
     C.oficio = palco.juntar(new Liso(els.oficio, CORES.papel)); C.helice = palco.juntar(new Helice(els.trabalhos, GALERIA)); C.cerebro = palco.juntar(new Cerebro(els.fina, $('.rotulos'))); C.multidao = palco.juntar(new Multidao(els.trajetoria));
     C.formatura = palco.juntar(new Liso(els.formatura, CORES.rosa)); C.certificados = palco.juntar(new Liso(els.certificados, CORES.papel)); C.letras = palco.juntar(new Letras($('#contato')));
-    C.cerebro.nitidez = C.multidao.nitidez = () => palco.nitidez; C.letras.sobraEmbaixo = () => $('#contato footer').offsetHeight;
+    for (const c of [C.cerebro, C.multidao]) c.nitidez = () => palco.nitidezDe(c); C.letras.sobraEmbaixo = () => $('#contato footer').offsetHeight;
     C.helice.escuta = (k) => fichas.forEach((f, i) => { f.style.setProperty('--dir', i > k ? 1 : -1); f.classList.toggle('on', i === k); });
     marcar(50); let feito = 0; const um = (p) => p.catch((e) => console.warn(e)).then(() => marcar(50 + ++feito * 16));
     await um(C.abertura.carregar()); posicoes(); palco.medir(); requestAnimationFrame(laco); await Promise.all([um(C.helice.carregar()), um(C.cerebro.carregar())]);

@@ -4,7 +4,6 @@ import { nucleo, vetor, relogioFixo } from '../nucleo.js';
 import { Pintura, ESTUDIO } from '../gl.js';
 import { CORES, arquivo, calmo, cursor, entre, rgb } from '../util.js';
 import { montarLetreiro } from '../letreiro.js';
-import { som } from '../som.js';
 const CORPO = [CORES.tinta, CORES.rosa, CORES.tinta, CORES.violeta, CORES.papel, CORES.tinta, CORES.rosa, CORES.tinta, CORES.violeta];
 export class Letras {
   constructor(el) { this.el = el; this.cena = new THREE.Scene(); this.fundo = new THREE.Color(CORES.erva); this.camera = new THREE.PerspectiveCamera(30, 1, .1, 60); this.camera.position.z = 18.66; this.malhas = []; this.caiu = false; this.passo = relogioFixo((dt) => nucleo().letras_passo(dt, 0, -17), true); }
@@ -28,20 +27,27 @@ export class Letras {
       const d = this.indice[q.i], m = this.malhas[q.i]; vetor(e.letras_bolas() + usado * 12, d.b * 3).set(d.bolas.map((x) => x * s)); usado += d.b;
       e.letras_nova(d.b, q.x, q.y, q.a, d.massa * s * s, d.inercia * s ** 4, q.piso); m.scale.setScalar(s); m.visible = true;
     }
-    this.caiu = true;
+    this.caiu = true; this.acordar();
+  }
+  repouso() { return this.caiu && this.dormindo; }
+  acordar() { this.quieto = 0; this.conta = 0; this.antes = null; }
+  // paradas de verdade por mais de um segundo (o tremor do empilhamento, menor que um ponto da tela, não conta): não há física para calcular nem nada novo para desenhar
+  get dormindo() { return this.quieto >= 2; }
+  conferir(s) {
+    if (this.pegou || ++this.conta % 40) return; const a = this.antes; this.quieto = a && a.every((v, k) => k % 4 === 3 || Math.abs(v - s[k]) < .015) ? this.quieto + 1 : 0; this.antes = s.slice();
   }
   ponto() { return [cursor.x * this.meia, 5 * (1 - (cursor.py - this.topoFixo()) / this.a * 2)]; }
   topoFixo() { return this.desloca || 0; }
-  pegar() { if (!this.caiu || !this.visivel) return false; const [x, y] = this.ponto(); const q = nucleo().letras_pegar(x, y); if (q < 0) nucleo().letras_empurrao(x, y, 5); this.pegou = q >= 0; return this.pegou; }
-  soltarMao() { nucleo().letras_soltar(); this.pegou = false; }
+  pegar() { if (!this.caiu || !this.visivel) return false; this.acordar(); const [x, y] = this.ponto(); const q = nucleo().letras_pegar(x, y); if (q < 0) nucleo().letras_empurrao(x, y, 5); this.pegou = q >= 0; return this.pegou; }
+  soltarMao() { nucleo().letras_soltar(); this.acordar(); this.pegou = false; }
   quadro(dt) {
     if (!this.pronto) return;
     if (!this.caiu && this.topoTela < this.a * .35) this.soltar();
     // a cena anda junto com a página até encostar no topo
     this.desloca = Math.max(0, this.topoTela) + Math.min(0, this.baseTela - (this.A || this.a)); this.camera.position.y = this.desloca / this.a * 10;
     if (!this.caiu) return;
-    if (this.pegou) nucleo().letras_arrastar(...this.ponto());
+    if (this.pegou) { nucleo().letras_arrastar(...this.ponto()); this.acordar(); } if (this.dormindo) return;
     this.passo(dt); const s = vetor(nucleo().letras_estado(), this.malhas.length * 4);
-    this.malhas.forEach((m, i) => { m.position.set(s[i * 4], s[i * 4 + 1], (i % 3) * .06); m.rotation.z = s[i * 4 + 2]; const b = s[i * 4 + 3]; if (b > .5 && m.material.uniforms.bate.value < .2) som.batida(b); m.material.uniforms.bate.value = b; });
+    this.malhas.forEach((m, i) => { m.position.set(s[i * 4], s[i * 4 + 1], (i % 3) * .06); m.rotation.z = s[i * 4 + 2]; const b = s[i * 4 + 3]; m.material.uniforms.bate.value = b; }); this.conferir(s);
   }
 }
