@@ -147,17 +147,18 @@ $('.repete').onclick = () => C.letras?.soltar();
 /* carga */
 let mostrado = 0, alvoConta = 0; const conta = $('.conta');
 const marcar = (x) => { alvoConta = Math.max(alvoConta, x); };
-function contador() { mostrado += (alvoConta - mostrado) * .16; const n = alvoConta >= 100 && mostrado > 99 ? 100 : Math.floor(mostrado); conta.textContent = n; entrada.style.gap = `${.06 + n * .0045}em`; if (n < 100) requestAnimationFrame(contador); else portao(); }
+function contador() { mostrado += (alvoConta - mostrado) * .16; const n = alvoConta >= 100 && mostrado > 99 ? 100 : Math.floor(mostrado); conta.textContent = n; entrada.style.gap = `${.06 + n * .0045}em`; if (n < 100) requestAnimationFrame(contador); else { abrirPagina(); if (naCapa) tocarNaCapa(); } }
 let aberto = false;
-// A música entra junto com a foto. Navegador nenhum deixa um site fazer barulho antes do primeiro toque, então, se ele negar, a cortina espera por esse toque
+// A música entra junto com a foto quando o navegador deixa. Quando ele nega (nenhum deixa um site novo fazer barulho sem um toque), entra no primeiro toque em qualquer lugar
 const naCapa = !destinoInicial && ancora.length < 2;
-async function portao() {
-  if (!naCapa) return abrirPagina(); if (await som.podeSozinho()) { abrirPagina(); musica(true, 1.6); return; }
-  const p = $('.portao'); p.hidden = false; entrada.classList.add('pede'); if (!toque) $('.com-musica').focus({ preventScroll: true });
-  const entrar = (com) => { if (aberto) return; clearTimeout(prazo); if (com) musica(true, 1.6); abrirPagina(); };
-  entrada.addEventListener('click', (e) => entrar(!e.target.closest('.sem-musica')));
-  // quem não tocar entra assim mesmo, e a música começa no primeiro toque
-  const prazo = setTimeout(() => { entrar(false); const sinais = ['click', 'keydown'], um = (e) => { sinais.forEach((n) => removeEventListener(n, um, true)); if (!e.target.closest?.('.som') && !som.ligado) musica(true, 1.6); }; sinais.forEach((n) => addEventListener(n, um, true)); }, 9000);
+async function tocarNaCapa() {
+  const sinais = ['pointerup', 'touchend', 'click', 'keydown'], larga = () => sinais.forEach((n) => removeEventListener(n, um, true));
+  function um(e) {
+    if (navigator.userActivation && !navigator.userActivation.isActive) return; // dedo que só rolou a página não libera o som: espera o próximo
+    larga(); if (!e.target.closest?.('.som') && !som.ligado) musica(true, 1.2);
+  }
+  sinais.forEach((n) => addEventListener(n, um, true));
+  if (await som.podeSozinho() && !som.ligado) { larga(); musica(true, 1.6); }
 }
 function abrirPagina() {
   if (aberto) return; aberto = true; corpo.classList.remove('carregando'); entrada.classList.add('abre'); corpo.classList.add('pronta'); posicoes(); palco?.medir(); lenis?.start(); C.abertura?.entrar(); observar();
