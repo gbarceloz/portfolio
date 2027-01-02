@@ -91,7 +91,7 @@ const mostra = (el, v, dy = 40) => { const q = v > .01; if (el._v === v) return;
 const janela = (p, a, b, m = .05) => suave(p, a, a + m) * (1 - suave(p, b - m, b));
 const filme = new Filme(filmeEl), cert = new Certificados($('#certificados'));
 const prog = (el) => { const o = onde.get(el), top = o.topo - scrollY, bottom = top + o.altura; return { p: entre(-top / Math.max(1, o.altura - tela.a)), dentro: top < tela.g && bottom > 0, r: { top, bottom } }; };
-const LEG = ['pessoas se inscreveram no Geração Caldeira 2026. Cada pontinho é uma.', 'passaram pra fase presencial. Não dá nem 1%.', 'Esse aqui sou eu.']; let faseLeg = 0, fina1 = false;
+const LEG = ['inscritos no Geração Caldeira 2026. Cada ponto é uma pessoa.', 'foram selecionados.', 'Este ponto sou eu.']; let faseLeg = 0, fina1 = false;
 function legenda(f) { if (f === faseLeg) return; faseLeg = f; leg.classList.add('troca'); setTimeout(() => { leg.textContent = LEG[f]; leg.classList.remove('troca'); }, calmo ? 0 : 260); }
 const els = Object.fromEntries(['oficio', 'fina', 'trajetoria', 'formatura', 'certificados', 'sobre', 'trabalhos'].map((i) => [i, $('#' + i)]));
 

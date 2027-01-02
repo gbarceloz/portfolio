@@ -50,7 +50,7 @@ function gestos() {
 export function fechar(historico = true) {
   if (!aberta) return; const id = aberta; aberta = null; ao.palco?.()?.fechar(); ao.fechou?.(id); folha.classList.remove('aberta'); corpo.classList.remove('em-folha');
   tFim = setTimeout(() => { if (!aberta) { folha.hidden = true; folha.innerHTML = ''; anel?.desmontar(); } }, calmo ? 20 : 1000);
-  foco?.focus?.({ preventScroll: true }); document.title = 'Gabriel Barcelos, desenvolvedor de software'; if (historico) history.pushState({}, '', id === 'fina' ? '/#fina' : '/#trabalhos');
+  foco?.focus?.({ preventScroll: true }); document.title = 'Gabriel Barcelos, desenvolvedor full stack'; if (historico) history.pushState({}, '', id === 'fina' ? '/#fina' : '/#trabalhos');
 }
 addEventListener('keydown', (e) => {
   if (!aberta) return; if (e.key === 'Escape') fechar(); if (anel && e.key === 'ArrowRight') anel.virar(1); if (anel && e.key === 'ArrowLeft') anel.virar(-1);
